@@ -1,0 +1,21 @@
+# Rust / Soroban
+target/
+.stellar/
+test_snapshots/
+
+# Node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+.vscode/
+*.pdf

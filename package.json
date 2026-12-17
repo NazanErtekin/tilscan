@@ -1,0 +1,10 @@
+{
+  "name": "vault2qr",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "test:contract": "cargo test",
+    "build:contract": "stellar contract build"
+  }
+}
