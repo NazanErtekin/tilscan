@@ -1,0 +1,74 @@
+# TODO
+
+Teslim: 20 Aralık, Türkiye saatiyle 21:00 hedef (son sınır 21 Aralık 05:59).
+Track: Stellar Payments with Fystack & Gaian.
+
+Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
+
+## Kayıt ve organizasyon
+
+- [ ] Stellar Passport builder profili aç, GitHub'ı bağla (yoksa diskalifiye) — **Nazan** · 17 Ara
+- [ ] Stellar Passport builder profili aç, GitHub'ı bağla (yoksa diskalifiye) — **Büşra** · 17 Ara
+- [ ] Hackathon'a Passport üzerinden kaydol, repoyu Passport'a bağla — **Nazan** · 17 Ara
+- [ ] Mentorlara sor: bir proje hem sponsor track'e hem ana track'e girebilir mi? — **Büşra** · 17 Ara
+- [ ] Gün sonu karar: Gaian testnet'te mi, mainnet'te mi, yoksa B planı mı (Fystack / Abroad)? — **Nazan + Büşra** · 17 Ara
+
+## Akıllı kontrat (Soroban)
+
+- [x] `spending-rules` kontratı: günlük limit, kasada kalacak en az tutar, hızlı/elle ödeme, harcama kaydı — **Nazan** · 17 Ara
+- [ ] Kontratı testnet'e deploy et, adresi README'ye yaz — **Nazan** · 17 Ara
+- [ ] Gerçek kasada `approve` + `spend` akışını bir kez elle dene — **Nazan** · 17 Ara
+
+## Birikim (DeFindex, Blend)
+
+- [ ] DeFindex API anahtarı al (console.defindex.io) — **Nazan** · 17 Ara
+- [ ] Sıfırlamadan sonraki güncel testnet USDC kasa adresini bul — **Nazan** · 17 Ara
+- [ ] Kasaya yatır ve çek (API ile), `invest: false` sorununa bak — **Nazan** · 17 Ara
+
+## Ödeme (Gaian)
+
+- [ ] Gaian self-serve onboarding, API anahtarı al — **Büşra** · 17 Ara
+- [ ] API ile kullanıcı oluştur, KYC'yi başlat — **Büşra** · 17 Ara
+- [ ] Sandbox VietQR koduyla fiyat teklifi al — **Büşra** · 17 Ara
+- [ ] Gaian'ın hangi ağı (testnet/mainnet) ve hangi USDC'yi kabul ettiğini öğren ⇄ kasa USDC'si — **Büşra** · 17 Ara
+
+## Backend (Next.js route handlers)
+
+- [ ] DeFindex istemcisi: bakiye, APY, yatırma, çekme (`src/server/defindex.ts`) — **Nazan** · 18 Ara
+- [ ] Teklif tutarından gereken pay sayısını hesapla (yukarı yuvarla) — **Nazan** · 18 Ara
+- [ ] Relayer anahtarıyla `spend` çağrısı ⇄ Gaian teklif akışı — **Nazan** · 18 Ara
+- [ ] Onay (approve) verme ve "yetkiyi yenile" işlemi — **Nazan** · 18 Ara
+- [ ] Ödeme başarısız olursa USDC'yi kasaya geri yatırma — **Nazan** · 18 Ara
+- [ ] Gaian istemcisi: HMAC imzası, QR çözme, teklif, sipariş, durum (`src/server/gaian.ts`) — **Büşra** · 18 Ara
+- [ ] Reflector'dan yerel para kuru (testnet'te sadece ARS, BRL, MXN) — **Büşra** · 18 Ara
+
+## UI (Next.js)
+
+- [ ] Freighter cüzdan bağlantısı — **Büşra** · 17 Ara
+- [ ] Ana ekran: bakiye, kazanılan faiz, yerel para karşılığı — **Büşra** · 18 Ara
+- [ ] QR okutma + "QR yapıştır" alanı, 120 sn geri sayımlı onay ekranı — **Büşra** · 18 Ara
+- [ ] Kurallar ekranı: günlük limit, kasada kalacak en az tutar, hızlı ödeme aç/kapa — **Büşra** · 18 Ara
+- [ ] Harcama geçmişi (kontrat olaylarından, teklif koduyla) — **Büşra** · 19 Ara
+- [ ] Hata ve "tekrar yatır" ekranları — **Büşra** · 19 Ara
+
+## Test ve deploy
+
+- [ ] Uçtan uca test: QR → teklif → `spend` → Gaian ödemesi → dekont — **Nazan** · 19 Ara
+- [ ] Hata durumları: teklif süresi doldu, limit aşıldı, trustline yok, XLM yetersiz — **Nazan** · 19 Ara
+- [ ] Uygulamayı Vercel'e deploy et, ortam değişkenleri — **Nazan** · 19 Ara
+- [ ] Hata düzeltme — **Nazan + Büşra** · 20 Ara
+
+## Dokümantasyon ve teslim
+
+- [ ] README: ekran görüntüleri, mimari diyagram, nasıl çalıştırılır — **Büşra** · 19 Ara
+- [ ] README: kontrat adresleri ve kullanılan Stellar araçları güncel mi? — **Nazan** · 20 Ara
+- [ ] 3 dakikalık demo videosu — **Büşra** · 20 Ara
+- [ ] Teslim formu: repo linki, video linki — **Büşra** · 20 Ara
+- [ ] Son kontrol: repo public ve Passport'a bağlı mı — **Nazan + Büşra** · 20 Ara
+- [ ] Türkiye saatiyle 21:00'de teslim — **Nazan + Büşra** · 20 Ara
+
+## Zaman kalırsa
+
+- [ ] Fystack (Gaian çalışmazsa öncelikli B planı) — **Nazan**
+- [ ] Bonus için ikinci ekosistem aracı (Cavos? Gaian G hesabı istiyor, uyumlu mu kontrol et) — **Büşra**
+- [ ] Base'den Circle CCTP ile bakiye yükleme — **Nazan**
