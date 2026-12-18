@@ -1,7 +1,7 @@
 "use client";
 
-// Design: "Paying", "Receipt" and "Payment failed". Display only: the caller does the
-// withdrawal and the payment, and passes in what really happened.
+// Design: "Paying", "Receipt" and "Payment failed", plus plain notices for the other ways
+// a payment can end. Display only: pay-flow.tsx does the work and passes in what happened.
 
 import type { ReactNode } from "react";
 import { formatLocal, formatStroopsDown, formatUsdUp } from "@/lib/money";
@@ -11,6 +11,17 @@ import { Button, ButtonLink, Row, Screen, Spacer } from "../ui";
 
 // Move focus to the new screen's title, so screen readers announce the result.
 const focusOnMount = (el: HTMLElement | null) => el?.focus();
+
+const ExplorerLink = ({ txHash, children }: { txHash: string; children: ReactNode }) => (
+  <a
+    href={`https://stellar.expert/explorer/testnet/tx/${txHash}`}
+    target="_blank"
+    rel="noreferrer"
+    className="mt-3 self-start text-[16px] underline underline-offset-4"
+  >
+    {children}
+  </a>
+);
 
 function Title({ children }: { children: ReactNode }) {
   return (
@@ -55,10 +66,11 @@ type PayingProps = {
   quote: Quote;
   step: "savings" | "shop"; // taking the money out of savings, then paying the shop
   needsApproval: boolean; // Freighter is open and waiting for the user
+  preparing?: boolean; // first payment only: the wallet must allow USDC before it can receive any
 };
 
 /** No back button on purpose: leaving halfway could strand the money in the wallet. */
-export function Paying({ quote, step, needsApproval }: PayingProps) {
+export function Paying({ quote, step, needsApproval, preparing = false }: PayingProps) {
   const approve = "Approve this in Freighter";
   return (
     <Screen tone="gold">
@@ -69,7 +81,7 @@ export function Paying({ quote, step, needsApproval }: PayingProps) {
         <Step
           state={step === "savings" ? "active" : "done"}
           title={`Taking ${formatUsdUp(quote.usdcTotal)} from savings`}
-          hint={step === "savings" && needsApproval ? approve : "The rest stays and keeps earning"}
+          hint={step === "savings" && needsApproval ? (preparing ? "First, let your wallet hold USDC in Freighter" : approve) : "The rest stays and keeps earning"}
         />
         <Step
           state={step === "shop" ? "active" : "waiting"}
@@ -105,14 +117,7 @@ export function Receipt({ quote, savings, remainingToday, txHash }: ReceiptProps
         {savings !== null && <Row dark label="Still earning" value={formatStroopsDown(savings)} />}
         {remainingToday !== null && <Row dark label="Left to spend today" value={formatStroopsDown(remainingToday)} />}
       </div>
-      <a
-        href={`https://stellar.expert/explorer/testnet/tx/${txHash}`}
-        target="_blank"
-        rel="noreferrer"
-        className="mt-3 self-start text-[16px] underline underline-offset-4"
-      >
-        Recorded on Stellar testnet
-      </a>
+      <ExplorerLink txHash={txHash}>Recorded on Stellar testnet</ExplorerLink>
       <Spacer />
       <ButtonLink kind="pine" href="/app" className="mt-8">
         Done
@@ -164,6 +169,47 @@ export function PaymentFailed({ quote, savings, busy, error, onRetry, onPutBack 
         <Button kind="outline-dark" onClick={onPutBack} disabled={busy !== null}>
           {busy === "return" ? "Putting it back…" : "Put it back in savings"}
         </Button>
+      </div>
+    </Screen>
+  );
+}
+
+type NoticeProps = {
+  title: string;
+  text: string;
+  details?: [label: string, value: string][];
+  txHash?: string;
+  action?: { label: string; onClick: () => void; busy?: boolean };
+};
+
+/** Any other ending: stopped before money moved, still settling, put back, or stuck at Gaian. */
+export function Notice({ title, text, details = [], txHash, action }: NoticeProps) {
+  return (
+    <Screen tone="gold">
+      <div className="mt-14">
+        <Title>{title}</Title>
+      </div>
+      <p role="status" className="mt-4 text-[18px] leading-normal">
+        {text}
+      </p>
+      {details.length > 0 && (
+        <div className="mt-6 border-t-2 border-pine">
+          {details.map(([label, value]) => (
+            <Row key={label} dark label={label} value={<span className="break-all">{value}</span>} />
+          ))}
+        </div>
+      )}
+      {txHash && <ExplorerLink txHash={txHash}>See the payment on Stellar testnet</ExplorerLink>}
+      <Spacer />
+      <div className="mt-8 flex flex-col gap-3">
+        {action && (
+          <Button kind="pine" onClick={action.onClick} disabled={action.busy}>
+            {action.label}
+          </Button>
+        )}
+        <ButtonLink kind={action ? "outline-dark" : "pine"} href="/app">
+          {action ? "Back to home" : "Done"}
+        </ButtonLink>
       </div>
     </Screen>
   );

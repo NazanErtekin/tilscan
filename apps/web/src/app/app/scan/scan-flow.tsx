@@ -4,11 +4,13 @@ import { useCallback, useRef, useState } from "react";
 import { parseAmount, ZERO_DECIMAL } from "@/lib/amount";
 import { summarizeEmv, type EmvSummary } from "@/lib/emv";
 import { formatLocal } from "@/lib/money";
-import { QUOTE_TTL_SECONDS, type Quote, type QuoteError } from "@/lib/quote";
+import { QUOTE_TTL_SECONDS, type Quote } from "@/lib/quote";
 import { SAMPLE_QR } from "@/lib/sample-qr";
 import { useAccount } from "../use-account";
-import { BackBar, Button, ButtonLink, Screen, Spacer } from "../ui";
+import { BackBar, Button, Screen, Spacer } from "../ui";
 import Confirm from "./confirm";
+import PayFlow from "./pay-flow";
+import { fetchQuote, QuoteRequestError } from "./quote-client";
 import QrScanner from "./qr-scanner";
 
 type Step =
@@ -16,34 +18,7 @@ type Step =
   | { kind: "amount"; qr: string; emv: EmvSummary }
   | { kind: "unsupported"; reason: string }
   | { kind: "confirm"; qr: string; amount?: number; quote: Quote; deadline: number }
-  | { kind: "submitted"; quote: Quote };
-
-class QuoteRequestError extends Error {
-  unsupported: boolean;
-  constructor(message: string, unsupported: boolean) {
-    super(message);
-    this.unsupported = unsupported;
-  }
-}
-
-async function fetchQuote(qr: string, amount?: number): Promise<Quote> {
-  let res: Response;
-  try {
-    res = await fetch("/api/quote", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ qr, amount }),
-    });
-  } catch {
-    throw new QuoteRequestError("No connection. Check your internet and try again.", false);
-  }
-  const data = (await res.json().catch(() => ({ error: "Could not get a price." }))) as Quote | QuoteError;
-  if (!res.ok || "error" in data) {
-    const err = data as QuoteError;
-    throw new QuoteRequestError(err.error ?? "Could not get a price.", err.code === "unsupported");
-  }
-  return data;
-}
+  | { kind: "pay"; qr: string; amount?: number; quote: Quote };
 
 // Seconds kept back from the countdown for network time, so we never send an expired quote.
 const SAFETY_SECONDS = 5;
@@ -65,7 +40,7 @@ export default function ScanFlow({ user }: { user: string }) {
     // The clock starts before asking, so a slow answer cannot make a quote look fresher.
     const deadline = Date.now() + (QUOTE_TTL_SECONDS - SAFETY_SECONDS) * 1000;
     try {
-      const quote = await fetchQuote(qr, amount);
+      const quote = await fetchQuote(qr, amount, user);
       if (seq !== requestSeq.current) return;
       setStep({ kind: "confirm", qr, amount, quote, deadline });
     } catch (e) {
@@ -76,7 +51,7 @@ export default function ScanFlow({ user }: { user: string }) {
     } finally {
       if (seq === requestSeq.current) setBusy(false);
     }
-  }, []);
+  }, [user]);
 
   const onScanned = useCallback(
     (qr: string) => {
@@ -119,30 +94,13 @@ export default function ScanFlow({ user }: { user: string }) {
         busy={busy}
         onBack={backToScan}
         onRefresh={() => requestQuote(step.qr, step.amount)}
-        onConfirm={() => {
-          // TODO: withdraw from the vault (spend) and pay Gaian's order, showing Paying,
-          // Receipt and PaymentFailed (payment-screens.tsx). Waiting on the USDC decision (vault holds Blend USDC, Gaian wants
-          // Circle USDC), so stop here instead of pretending to pay.
-          setStep({ kind: "submitted", quote: step.quote });
-        }}
+        onConfirm={() => setStep({ kind: "pay", qr: step.qr, amount: step.amount, quote: step.quote })}
       />
     );
   }
 
-  if (step.kind === "submitted") {
-    return (
-      <Screen tone="gold">
-        <h1 className="mt-10 text-[40px] leading-[1.05] font-semibold">Paying isn&apos;t connected yet</h1>
-        <p className="mt-4 text-[18px] leading-normal">
-          The price was accepted, but taking money from savings and paying the shop come in the next
-          step of the build. Nothing left your savings.
-        </p>
-        <Spacer />
-        <ButtonLink kind="pine" href="/app">
-          Done
-        </ButtonLink>
-      </Screen>
-    );
+  if (step.kind === "pay") {
+    return <PayFlow user={user} qr={step.qr} amount={step.amount} quote={step.quote} onLeave={backToScan} />;
   }
 
   if (step.kind === "unsupported") {

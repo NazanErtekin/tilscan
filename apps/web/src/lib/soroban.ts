@@ -5,9 +5,12 @@
 import {
   Account,
   Address,
+  Asset,
   BASE_FEE,
   Contract,
   Networks,
+  Operation,
+  type Transaction,
   TransactionBuilder,
   nativeToScVal,
   rpc,
@@ -19,6 +22,17 @@ export const NETWORK_PASSPHRASE = Networks.TESTNET;
 export const RPC_URL = process.env.NEXT_PUBLIC_SOROBAN_RPC_URL || "https://soroban-testnet.stellar.org";
 export const SPENDING_RULES_ID = process.env.NEXT_PUBLIC_SPENDING_RULES_ADDRESS || "";
 export const VAULT_ID = process.env.NEXT_PUBLIC_VAULT_ADDRESS || "";
+
+/** "USDC:G..." -> Asset. */
+export function parseAsset(text: string): Asset {
+  const [code, issuer] = text.split(":");
+  return new Asset(code, issuer);
+}
+
+/** The vault's USDC as a classic asset (Blend's test USDC): what a withdrawal puts in the wallet. */
+export const SAVINGS_ASSET = parseAsset(
+  process.env.NEXT_PUBLIC_USDC_ASSET || "USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",
+);
 
 const ZERO = BigInt(0);
 
@@ -33,9 +47,12 @@ export type Signer = (txXdr: string) => Promise<string>;
 /** Error raised by the contract (or the network) with a message fit for the user. */
 export class ContractError extends Error {
   code?: number;
-  constructor(message: string, code?: number) {
+  /** True when a transaction was sent and we could not find out whether it went through. */
+  uncertain: boolean;
+  constructor(message: string, code?: number, uncertain = false) {
     super(message);
     this.code = code;
+    this.uncertain = uncertain;
   }
 }
 
@@ -105,18 +122,11 @@ async function read(contractId: string, method: string, args: xdr.ScVal[], sourc
   return sim.result ? scValToNative(sim.result.retval) : undefined;
 }
 
-/** Build, simulate, sign and send a call; resolves once it is in a ledger. */
-async function invoke(
-  user: string,
-  contractId: string,
-  method: string,
-  args: xdr.ScVal[],
-  sign: Signer,
-): Promise<void> {
+/** Loads the account (for its sequence number), with a readable error when that fails. */
+export async function loadAccount(user: string): Promise<Account> {
   const s = server();
-  let account: Account;
   try {
-    account = await s.getAccount(user);
+    return await s.getAccount(user);
   } catch {
     // The SDK reports "Account not found" both for a missing account and when the RPC
     // cannot be reached, so ask the network something simple to tell the two apart.
@@ -130,37 +140,92 @@ async function invoke(
         : "Could not reach the Stellar network. Check your connection and try again.",
     );
   }
+}
+
+/** Transaction hash as hex, the form the network and explorers use. */
+export const txHash = (tx: Transaction) => Array.from(tx.hash(), (b) => b.toString(16).padStart(2, "0")).join("");
+
+export type TxOutcome = { state: "success"; value?: unknown } | { state: "failed" | "expired" | "unknown" };
+
+/**
+ * Waits for a sent transaction. "expired" is final: the network has closed a ledger after
+ * the transaction's time limit without it, so it can never land. "unknown" means we
+ * stopped waiting (or could not reach the network) and it may still land.
+ */
+export async function waitForTx(hash: string, maxTime: number, budgetMs: number): Promise<TxOutcome> {
+  const stopAt = Date.now() + budgetMs;
+  for (;;) {
+    try {
+      const r = await server().getTransaction(hash);
+      if (r.status === rpc.Api.GetTransactionStatus.SUCCESS) {
+        return { state: "success", value: r.returnValue ? scValToNative(r.returnValue) : undefined };
+      }
+      if (r.status === rpc.Api.GetTransactionStatus.FAILED) return { state: "failed" };
+      if (Number(r.latestLedgerCloseTime) > maxTime) return { state: "expired" };
+    } catch {
+      // A dropped connection says nothing about the transaction: keep asking.
+    }
+    if (Date.now() >= stopAt) return { state: "unknown" };
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
+/**
+ * Hands a signed transaction to the network. "refused" is certain: it was not accepted.
+ * A dropped connection counts as "sent", because the network may have received it.
+ */
+export async function sendTx(signed: Transaction): Promise<"sent" | "busy" | "refused"> {
+  try {
+    const { status } = await server().sendTransaction(signed);
+    return status === "ERROR" ? "refused" : status === "TRY_AGAIN_LATER" ? "busy" : "sent";
+  } catch {
+    return "sent";
+  }
+}
+
+const TX_SECONDS = 120;
+
+/** Signs and sends a built transaction; resolves with its return value once it is in a ledger. */
+async function signAndSend(tx: Transaction, sign: Signer): Promise<unknown> {
+  const signed = TransactionBuilder.fromXDR(await sign(tx.toXDR()), NETWORK_PASSPHRASE) as Transaction;
+  const sent = await sendTx(signed);
+  if (sent !== "sent") {
+    throw new ContractError(
+      sent === "busy" ? "The network is busy. Try again in a moment." : "The network rejected the transaction.",
+    );
+  }
+  const maxTime = Number(tx.timeBounds?.maxTime ?? 0);
+  const result = await waitForTx(txHash(signed), maxTime, (TX_SECONDS + 15) * 1000);
+  if (result.state === "success") return result.value;
+  if (result.state === "unknown") {
+    throw new ContractError("The transaction was sent but not confirmed yet. Reload in a minute.", undefined, true);
+  }
+  throw new ContractError(
+    result.state === "expired" ? "The transaction did not reach the network in time." : "The transaction failed on chain.",
+  );
+}
+
+/** Build, simulate, sign and send a call from `source`; resolves with the call's result. */
+async function invoke(
+  source: string,
+  contractId: string,
+  method: string,
+  args: xdr.ScVal[],
+  sign: Signer,
+): Promise<unknown> {
+  const account = await loadAccount(source);
   const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
     .addOperation(new Contract(contractId).call(method, ...args))
-    .setTimeout(120)
+    .setTimeout(TX_SECONDS)
     .build();
 
   let prepared;
   try {
-    prepared = await s.prepareTransaction(tx);
+    prepared = await server().prepareTransaction(tx);
   } catch (e) {
     throw toContractError(e instanceof Error ? e.message : String(e), contractId);
   }
-
-  const signedXdr = await sign(prepared.toXDR());
-  const signed = TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
-  const sent = await s.sendTransaction(signed);
-  if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
-    throw new ContractError(
-      sent.status === "TRY_AGAIN_LATER"
-        ? "The network is busy. Try again in a moment."
-        : "The network rejected the transaction.",
-    );
-  }
-
-  const result = await s.pollTransaction(sent.hash, { attempts: 30 });
-  if (result.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
-    throw new ContractError(
-      result.status === rpc.Api.GetTransactionStatus.NOT_FOUND
-        ? "The transaction was sent but not confirmed yet. Reload in a minute."
-        : "The transaction failed on chain.",
-    );
-  }
+  return signAndSend(prepared, sign);
 }
 
 // ---- spending-rules ----
@@ -184,6 +249,71 @@ export async function setRules(user: string, rules: Rules, sign: Signer): Promis
   requireIds();
   if (rules.dailyLimit <= ZERO || rules.minVaultBalance < ZERO) throw new ContractError(RULES_ERRORS[3]);
   await invoke(user, SPENDING_RULES_ID, "set_rules", [addr(user), rulesToScVal(rules)], sign);
+}
+
+/**
+ * Takes USDC out of the vault into the user's own wallet, within their rules. Returns
+ * what arrived. Signed by the user, or (fastPay) by the app's relayer.
+ */
+export async function spend(
+  input: { user: string; shares: bigint; usdc: bigint; quoteId: string; fastPay: boolean; source: string },
+  sign: Signer,
+): Promise<bigint> {
+  requireIds();
+  const { user, shares, usdc, quoteId, fastPay, source } = input;
+  const args = [
+    addr(user),
+    i128(shares),
+    i128(usdc),
+    nativeToScVal(quoteId, { type: "string" }),
+    nativeToScVal(fastPay, { type: "bool" }),
+  ];
+  return BigInt((await invoke(source, SPENDING_RULES_ID, "spend", args, sign)) as bigint);
+}
+
+/** Error code of `spend` when this user already spent with this quote id. */
+export const QUOTE_ALREADY_USED = 7;
+
+/** Shares to redeem for at least `usdc`, rounded up. Null when savings hold less than that. */
+export function sharesFor(usdc: bigint, savings: { shares: bigint; usdc: bigint }): bigint | null {
+  if (usdc <= ZERO || savings.usdc < usdc) return null;
+  const one = BigInt(1);
+  // Round up, plus one share unit for the vault's own rounding down.
+  const needed = (usdc * savings.shares + savings.usdc - one) / savings.usdc + one;
+  return needed > savings.shares ? savings.shares : needed;
+}
+
+// ---- wallet USDC ----
+
+/** Whether the wallet can hold the vault's USDC; without this a withdrawal to it fails. */
+export async function canHoldUsdc(user: string): Promise<boolean> {
+  const s = server();
+  try {
+    await s.getTrustline(user, SAVINGS_ASSET);
+    return true;
+  } catch {
+    await loadAccount(user); // throws a readable error if the account or network is the problem
+    return false;
+  }
+}
+
+export async function allowUsdc(user: string, sign: Signer): Promise<void> {
+  const tx = new TransactionBuilder(await loadAccount(user), { fee: CLASSIC_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+    .addOperation(Operation.changeTrust({ asset: SAVINGS_ASSET }))
+    .setTimeout(TX_SECONDS)
+    .build();
+  await signAndSend(tx, sign);
+}
+
+/** Most we offer per classic operation; the network charges less unless it is busy. */
+export const CLASSIC_FEE = "10000";
+
+/** Moves USDC from the wallet into the vault, where it starts earning right away. */
+export async function depositToVault(user: string, usdc: bigint, sign: Signer): Promise<void> {
+  requireIds();
+  const amounts = nativeToScVal([usdc], { type: "i128" });
+  const invest = nativeToScVal(true, { type: "bool" });
+  await invoke(user, VAULT_ID, "deposit", [amounts, amounts, addr(user), invest], sign);
 }
 
 // ---- vault share token (fast pay) ----
