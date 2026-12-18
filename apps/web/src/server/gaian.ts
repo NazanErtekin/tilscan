@@ -86,7 +86,7 @@ async function requestOnce<T>(method: "GET" | "POST", path: string, body?: Recor
       method,
       headers: {
         "Content-Type": "application/json",
-        "User-Agent": "vault2qr/0.1",
+        "User-Agent": "tilscan/0.1",
         "X-Gaian-Key": apiKey,
         "X-Gaian-Signature": signature,
         "X-Gaian-Timestamp": timestamp,

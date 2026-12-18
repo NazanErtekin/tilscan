@@ -1,8 +1,8 @@
-# vault2qr
+# Tilscan
 
 **Your dollars earn yield until the moment you pay a local QR code.**
 
-vault2qr is a USDC account on Stellar. The balance sits in a DeFindex vault (Blend underneath) and earns interest. When you scan a merchant's everyday QR code (VietQR, PIX, QR Ph), the app redeems exactly what you need from the vault and pays the merchant in local currency through Gaian. The merchant never touches crypto, and you never move money out of savings by hand.
+Tilscan is a USDC account on Stellar. The balance sits in a DeFindex vault (Blend underneath) and earns interest. When you scan a merchant's everyday QR code (VietQR, PIX, QR Ph), the app redeems exactly what you need from the vault and pays the merchant in local currency through Gaian. The merchant never touches crypto, and you never move money out of savings by hand.
 
 Built for the Stellar **Build Your Bridge** hackathon, track *Stellar Payments with Fystack & Gaian*.
 

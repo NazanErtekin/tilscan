@@ -1,5 +1,5 @@
 {
-  "name": "vault2qr",
+  "name": "tilscan",
   "private": true,
   "scripts": {
     "dev": "pnpm --filter web dev",
