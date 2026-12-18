@@ -23,7 +23,7 @@ const CELLS = (() => {
   return out;
 })();
 
-function QrPattern({ x, y, size, color = "#0b3b30" }: { x: number; y: number; size: number; color?: string }) {
+export function QrPattern({ x, y, size, color = "#0b3b30" }: { x: number; y: number; size: number; color?: string }) {
   const s = size / 21;
   return (
     <g fill={color}>

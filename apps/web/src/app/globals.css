@@ -33,6 +33,16 @@ body {
   width: auto;
 }
 
+/* Tree lights on the landing page. */
+.twinkle {
+  animation: twinkle 2s ease-in-out infinite;
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.15;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
