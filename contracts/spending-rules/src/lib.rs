@@ -34,6 +34,23 @@ const QUOTE_TTL: u32 = DAY_LEDGERS;
 pub trait Vault {
     fn withdraw(e: Env, withdraw_shares: i128, min_amounts_out: Vec<i128>, from: Address) -> Vec<i128>;
     fn get_asset_amounts_per_shares(e: Env, vault_shares: i128) -> Vec<i128>;
+    fn get_assets(e: Env) -> Vec<AssetStrategySet>;
+}
+
+/// Mirrors the DeFindex types returned by `get_assets`.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Strategy {
+    pub address: Address,
+    pub name: String,
+    pub paused: bool,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AssetStrategySet {
+    pub address: Address,
+    pub strategies: Vec<Strategy>,
 }
 
 #[contracterror]
@@ -48,6 +65,7 @@ pub enum Error {
     InsufficientShares = 6,
     QuoteAlreadyUsed = 7,
     InvalidQuote = 8,
+    UnsupportedVault = 9,
 }
 
 #[contracttype]
@@ -96,10 +114,17 @@ impl SpendingRules {
     /// `vault`: DeFindex vault (also its share token). `usdc`: the vault's
     /// underlying USDC token. `relayer`: the app server key allowed to trigger
     /// fast-pay spends.
+    ///
+    /// The vault must hold exactly one asset, and it must be `usdc`: `spend`
+    /// reads and forwards a single amount. Any other vault is refused here.
     pub fn __constructor(env: Env, vault: Address, usdc: Address, relayer: Address) {
         let s = env.storage().instance();
         if s.has(&DataKey::Vault) {
             panic_with_error!(&env, Error::AlreadyInitialized);
+        }
+        let assets = VaultClient::new(&env, &vault).get_assets();
+        if assets.len() != 1 || assets.get_unchecked(0).address != usdc {
+            panic_with_error!(&env, Error::UnsupportedVault);
         }
         s.set(&DataKey::Vault, &vault);
         s.set(&DataKey::Usdc, &usdc);
@@ -132,8 +157,9 @@ impl SpendingRules {
     /// Redeem `shares` from the vault and send at least `usdc_amount` USDC to
     /// `user`'s own account. The server computes `shares` off chain from the
     /// Gaian quote total, rounded up so the vault returns enough. The daily
-    /// limit applies to the USDC that actually leaves the vault, and each
-    /// quote id can be used once per user.
+    /// limit applies to the USDC that actually leaves the vault. A quote id is
+    /// refused if the same user already spent with it in the last day or so
+    /// (`QUOTE_TTL`); Gaian quotes expire long before that.
     /// Returns the USDC amount actually sent to the user.
     pub fn spend(
         env: Env,
@@ -176,19 +202,9 @@ impl SpendingRules {
 
         let rules = Self::rules_or_panic(&env, &user);
 
-        // Rule 1: minimum value left in the vault.
         let balance = shares_token.balance(&user);
         if shares > balance {
             panic_with_error!(&env, Error::InsufficientShares);
-        }
-        let left = balance - shares;
-        let left_value = if left == 0 {
-            0
-        } else {
-            vault.get_asset_amounts_per_shares(&left).get(0).unwrap_or(0)
-        };
-        if left_value < rules.min_vault_balance {
-            panic_with_error!(&env, Error::BelowMinimumBalance);
         }
 
         // Pull the shares. Fast pay uses the user's allowance; manual mode is
@@ -204,6 +220,18 @@ impl SpendingRules {
         let received = out.get(0).unwrap_or(0);
         if received < usdc_amount {
             panic_with_error!(&env, Error::InvalidAmount);
+        }
+
+        // Rule 1: minimum value left in the vault. Checked after the withdrawal,
+        // because redeeming can change what the remaining shares are worth.
+        let left = balance - shares;
+        let left_value = if left == 0 {
+            0
+        } else {
+            vault.get_asset_amounts_per_shares(&left).get(0).unwrap_or(0)
+        };
+        if left_value < rules.min_vault_balance {
+            panic_with_error!(&env, Error::BelowMinimumBalance);
         }
 
         // Rule 2: daily limit, on what really left the vault rather than on the
