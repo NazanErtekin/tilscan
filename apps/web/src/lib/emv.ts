@@ -22,6 +22,10 @@ const CURRENCIES: Record<string, string> = {
   "608": "PHP",
   "032": "ARS",
   "484": "MXN",
+  "604": "PEN",
+  "764": "THB",
+  "360": "IDR",
+  "170": "COP",
   "840": "USD",
 };
 
