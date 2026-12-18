@@ -1,3 +1,4 @@
+import Link from "next/link";
 import WalletConnect from "./wallet-connect";
 
 export default function Home() {
@@ -11,6 +12,12 @@ export default function Home() {
           </p>
         </header>
         <WalletConnect />
+        <Link
+          href="/pay"
+          className="rounded-full border border-zinc-300 px-5 py-3 text-center font-medium dark:border-zinc-700"
+        >
+          Pay a QR code
+        </Link>
       </main>
     </div>
   );
