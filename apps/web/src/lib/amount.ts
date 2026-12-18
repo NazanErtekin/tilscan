@@ -1,5 +1,5 @@
 // Currencies written without decimals; separators in them can only be thousands.
-export const ZERO_DECIMAL = new Set(["VND"]);
+export const ZERO_DECIMAL = new Set(["VND", "IDR"]);
 
 // Far above any real QR payment, low enough that USDC math stays finite and exact to the cent.
 export const MAX_LOCAL_AMOUNT = 1_000_000_000_000;

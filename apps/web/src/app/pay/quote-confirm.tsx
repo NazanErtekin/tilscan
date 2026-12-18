@@ -14,8 +14,15 @@ type Props = {
 
 const secondsLeft = (deadline: number) => Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 
+// Local money with up to 2 decimals. USDC shows all 7 decimals Gaian quotes: that is
+// exactly what leaves the vault, and the lines then always add up.
 const fmt = (n: number, currency: string) =>
-  new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(n) + " " + currency;
+  new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: currency === "USDC" ? 2 : 0,
+    maximumFractionDigits: currency === "USDC" ? 7 : 2,
+  }).format(n) +
+  " " +
+  currency;
 
 // The parent remounts this per quote (key={quoteId}), so the initial state is always fresh.
 export default function QuoteConfirm({ quote, deadline, onConfirm, onRefresh, onCancel, busy }: Props) {
@@ -42,7 +49,7 @@ export default function QuoteConfirm({ quote, deadline, onConfirm, onRefresh, on
     <div className="flex flex-col gap-6">
       {quote.mock && (
         <p className="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          Test quote: prices are made up until the Gaian connection is added.
+          Test quote: prices are made up because Gaian is not configured on this server.
         </p>
       )}
 

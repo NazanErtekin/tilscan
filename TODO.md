@@ -28,9 +28,9 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 ## Ödeme (Gaian)
 
 - [x] Gaian self-serve onboarding, API anahtarı al — **Büşra** · 17 Ara
-- [ ] API ile kullanıcı oluştur, KYC'yi başlat — **Büşra** · 17 Ara
-- [ ] Sandbox VietQR koduyla fiyat teklifi al — **Büşra** · 17 Ara
-- [ ] Gaian'ın hangi ağı (testnet/mainnet) ve hangi USDC'yi kabul ettiğini öğren ⇄ kasa USDC'si — **Büşra** · 17 Ara
+- [x] API ile kullanıcı oluştur, KYC'yi başlat — **Büşra** · 17 Ara (test kullanıcısı 8 ülkede onaylı)
+- [x] Sandbox VietQR koduyla fiyat teklifi al — **Büşra** · 17 Ara
+- [x] Gaian'ın hangi ağı (testnet/mainnet) ve hangi USDC'yi kabul ettiğini öğren ⇄ kasa USDC'si — **Büşra** · 17 Ara (Stellar testnet, Circle USDC `GBBD47…LFLA5`; kasa Blend test USDC, uyuşmuyor)
 
 ## Backend (Next.js route handlers)
 
@@ -39,7 +39,7 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 - [ ] Relayer anahtarıyla `spend` çağrısı ⇄ Gaian teklif akışı — **Nazan** · 18 Ara
 - [ ] Onay (approve) verme ve "yetkiyi yenile" işlemi — **Nazan** · 18 Ara
 - [ ] Ödeme başarısız olursa USDC'yi kasaya geri yatırma — **Nazan** · 18 Ara
-- [ ] Gaian istemcisi: HMAC imzası, QR çözme, teklif, sipariş, durum (`src/server/gaian.ts`) — **Büşra** · 18 Ara
+- [x] Gaian istemcisi: HMAC imzası, QR çözme, teklif, sipariş, durum (`src/server/gaian.ts`) — **Büşra** · 18 Ara
 - [ ] Reflector'dan yerel para kuru (testnet'te sadece ARS, BRL, MXN) — **Büşra** · 18 Ara
 
 ## UI (Next.js)
