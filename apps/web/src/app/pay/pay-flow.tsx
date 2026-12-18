@@ -39,11 +39,12 @@ export default function PayFlow() {
     const seq = ++requestSeq.current;
     setBusy(true);
     setError(null);
+    // Start the clock before asking, not after the answer: a slow response must not
+    // make an expiring quote look fresh. Local clock, so the server's clock does not matter.
+    const deadline = Date.now() + (QUOTE_TTL_SECONDS - SAFETY_SECONDS) * 1000;
     try {
       const quote = await fetchQuote(qr, amount);
       if (seq !== requestSeq.current) return;
-      // Count down from when we received the quote, not from the server's clock.
-      const deadline = Date.now() + (QUOTE_TTL_SECONDS - SAFETY_SECONDS) * 1000;
       setStep({ kind: "confirm", qr, amount, quote, deadline });
     } catch (e) {
       if (seq !== requestSeq.current) return;
@@ -59,6 +60,7 @@ export default function PayFlow() {
       const emv = summarizeEmv(qr);
       if (!emv) return setError("This is not a payment QR code.");
       if (!emv.crcValid) return setError("The QR code is damaged (checksum does not match).");
+      if (emv.problem) return setError(emv.problem);
       if (emv.amount === undefined) {
         // Leaving for the amount form abandons any quote request still in flight.
         requestSeq.current++;

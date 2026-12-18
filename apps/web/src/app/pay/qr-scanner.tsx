@@ -18,6 +18,13 @@ export default function QrScanner({ onResult, disabled = false }: Props) {
   useEffect(() => {
     disabledRef.current = disabled;
   }, [disabled]);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!cameraOn) return;
@@ -87,6 +94,8 @@ export default function QrScanner({ onResult, disabled = false }: Props) {
     setFileError(null);
     try {
       const bitmap = await createImageBitmap(file);
+      // Decoding a large picture takes time; drop the result if another QR got there first.
+      if (!mountedRef.current || disabledRef.current) return;
       const canvas = document.createElement("canvas");
       canvas.width = bitmap.width;
       canvas.height = bitmap.height;
@@ -98,7 +107,7 @@ export default function QrScanner({ onResult, disabled = false }: Props) {
       if (code?.data) onResult(code.data);
       else setFileError("No QR code found in that picture.");
     } catch {
-      setFileError("That file could not be read as a picture.");
+      if (mountedRef.current) setFileError("That file could not be read as a picture.");
     }
   }
 

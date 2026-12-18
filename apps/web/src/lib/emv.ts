@@ -2,6 +2,8 @@
 // Used only to check a scanned string looks like a payment QR and to show a
 // preview. Gaian does the authoritative decoding when it builds the quote.
 
+import { isValidAmount } from "./amount";
+
 export type EmvField = { id: string; value: string };
 
 export type EmvSummary = {
@@ -11,6 +13,7 @@ export type EmvSummary = {
   currency?: string; // ISO 4217 alpha code when known, else the numeric code
   countryCode?: string;
   crcValid: boolean;
+  problem?: string; // set when the QR is well-formed but a field we need is malformed
 };
 
 const CURRENCIES: Record<string, string> = {
@@ -66,14 +69,38 @@ export function summarizeEmv(raw: string): EmvSummary | null {
     last.value.length === 4 &&
     crc16(payload.slice(0, payload.length - 4)) === last.value.toUpperCase();
 
+  let problem: string | undefined;
+
+  // Tag 53 is a three-digit ISO 4217 code. Anything else (e.g. "__proto__") is refused.
   const numeric = get("53");
-  const amount = Number(get("54"));
+  let currency: string | undefined;
+  if (numeric !== undefined) {
+    if (!/^\d{3}$/.test(numeric)) problem = "The QR code has an invalid currency.";
+    else currency = Object.hasOwn(CURRENCIES, numeric) ? CURRENCIES[numeric] : numeric;
+  }
+
+  // Tag 54 absent, empty or zero means a static QR: the user types the amount.
+  // Otherwise it must be plain decimal digits ("1e2" and "100,50" are refused, not guessed).
+  // The format is checked first, so "-0", "0e2" or " " are refused rather than read as zero.
+  const rawAmount = get("54");
+  let amount: number | undefined;
+  if (rawAmount) {
+    const n = Number(rawAmount);
+    if (!/^\d+(\.\d+)?$/.test(rawAmount)) {
+      problem ??= "The QR code has an invalid amount.";
+    } else if (n !== 0) {
+      if (isValidAmount(n, currency)) amount = n;
+      else problem ??= "The QR code has an invalid amount.";
+    }
+  }
+
   return {
     merchantName: get("59"),
     merchantCity: get("60"),
-    amount: get("54") && Number.isFinite(amount) && amount > 0 ? amount : undefined,
-    currency: numeric ? (CURRENCIES[numeric] ?? numeric) : undefined,
+    amount,
+    currency,
     countryCode: get("58"),
     crcValid,
+    problem,
   };
 }

@@ -1,3 +1,4 @@
+import { isValidAmount } from "@/lib/amount";
 import { summarizeEmv } from "@/lib/emv";
 import { QUOTE_TTL_SECONDS, type Quote, type QuoteError } from "@/lib/quote";
 
@@ -29,14 +30,22 @@ export async function POST(request: Request) {
   const emv = summarizeEmv(qr);
   if (!emv) return fail("This is not a payment QR code.", 422);
   if (!emv.crcValid) return fail("The QR code is damaged (checksum does not match).", 422);
+  if (emv.problem) return fail(emv.problem, 422);
+
+  const currency = emv.currency ?? "";
+  const rate = Object.hasOwn(MOCK_RATES, currency) ? MOCK_RATES[currency] : undefined;
+  if (!rate) return fail(`Currency ${currency || "unknown"} is not supported.`, 422);
 
   // Dynamic QRs carry the amount (tag 54); static ones need the user to type it.
   const amount = emv.amount ?? (typeof body.amount === "number" ? body.amount : NaN);
-  if (!Number.isFinite(amount) || amount <= 0) return fail("Enter the amount to pay.", 422);
-
-  const currency = emv.currency ?? "";
-  const rate = MOCK_RATES[currency];
-  if (!rate) return fail(`Currency ${currency || "unknown"} is not supported.`, 422);
+  if (!isValidAmount(amount, currency)) {
+    return fail(
+      currency === "VND"
+        ? "Enter a whole amount above zero."
+        : "Enter an amount above zero with at most two decimals.",
+      422,
+    );
+  }
 
   return Response.json(mockQuote(emv.merchantName ?? "Unknown merchant", amount, currency, rate));
 }
@@ -57,5 +66,7 @@ function mockQuote(merchantName: string, localAmount: number, localCurrency: str
   };
 }
 
+// Rounds up to the cent. toFixed(6) first drops float noise, so 0.05 + 0.01
+// (= 0.060000000000000005) gives 0.06, not 0.07.
 // USDC has 7 decimals on Stellar; 2 is enough for display and the mock.
-const round = (n: number) => Math.ceil(n * 100) / 100;
+const round = (n: number) => Math.ceil(Number((n * 100).toFixed(6))) / 100;
