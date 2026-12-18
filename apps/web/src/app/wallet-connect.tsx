@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   getAddress,
@@ -25,27 +26,33 @@ export default function WalletConnect() {
     let watcher: WatchWalletChanges | null = null;
     let cancelled = false;
     (async () => {
-      const conn = await isConnected();
-      if (cancelled) return;
-      if (conn.error || !conn.isConnected) {
-        setInstalled(false);
-        return;
-      }
-      setInstalled(true);
-
-      const allowed = await isAllowed();
-      if (allowed.isAllowed) {
-        const [addr, net] = await Promise.all([getAddress(), getNetwork()]);
+      try {
+        const conn = await isConnected();
         if (cancelled) return;
-        if (addr.address) setWallet({ address: addr.address, network: net.network });
-      }
-      if (cancelled) return;
+        if (conn.error || !conn.isConnected) {
+          setInstalled(false);
+          return;
+        }
+        setInstalled(true);
 
-      // Follow account or network switches made inside Freighter.
-      watcher = new WatchWalletChanges(2000);
-      watcher.watch(({ address, network }) => {
-        setWallet((w) => (w && address ? { address, network } : w));
-      });
+        const allowed = await isAllowed();
+        if (allowed.isAllowed) {
+          const [addr, net] = await Promise.all([getAddress(), getNetwork()]);
+          if (cancelled) return;
+          if (addr.address && !addr.error && !net.error) setWallet({ address: addr.address, network: net.network });
+        }
+        if (cancelled) return;
+
+        // Follow account or network switches made inside Freighter.
+        watcher = new WatchWalletChanges(2000);
+        watcher.watch(({ address, network, error }) => {
+          // Locking Freighter or revoking access reports an empty address: show "Connect" again.
+          setWallet((w) => (!w ? w : error || !address ? null : { address, network }));
+        });
+      } catch {
+        // Freighter threw instead of returning an error: show the install / connect path.
+        if (!cancelled) setInstalled((v) => v ?? false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -56,14 +63,20 @@ export default function WalletConnect() {
   async function connect() {
     setBusy(true);
     setError(null);
-    const access = await requestAccess();
-    if (access.error) {
-      setError(access.error.message);
-    } else {
-      const net = await getNetwork();
-      setWallet({ address: access.address, network: net.network });
+    try {
+      const access = await requestAccess();
+      if (access.error || !access.address) {
+        setError(access.error?.message ?? "Freighter did not share an address.");
+      } else {
+        const net = await getNetwork();
+        if (net.error) setError("Could not read the network from Freighter.");
+        else setWallet({ address: access.address, network: net.network });
+      }
+    } catch {
+      setError("Could not talk to Freighter. Reload the page and try again.");
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   if (installed === null) return null;
@@ -104,6 +117,9 @@ export default function WalletConnect() {
       {wallet.network !== "TESTNET" && (
         <p className="text-sm text-amber-600">Switch Freighter to Testnet to use vault2qr.</p>
       )}
+      <Link href="/rules" className="mt-2 text-sm underline">
+        Spending rules
+      </Link>
     </div>
   );
 }
