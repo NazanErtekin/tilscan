@@ -22,6 +22,9 @@ enum MockKey {
     Usdc,
     Bal(Address),
     Allow(Address, Address),
+    Num,
+    NumAfterWithdraw,
+    ExtraAsset,
 }
 
 #[contract]
@@ -39,9 +42,9 @@ impl MockVault {
     pub fn balance(env: Env, id: Address) -> i128 {
         env.storage().instance().get(&MockKey::Bal(id)).unwrap_or(0)
     }
-    pub fn approve(env: Env, from: Address, spender: Address, amount: i128, _exp: u32) {
+    pub fn approve(env: Env, from: Address, spender: Address, amount: i128, exp: u32) {
         from.require_auth();
-        env.storage().instance().set(&MockKey::Allow(from, spender), &amount);
+        env.storage().instance().set(&MockKey::Allow(from, spender), &(amount, exp));
     }
     pub fn transfer(env: Env, from: Address, to: Address, amount: i128) {
         from.require_auth();
@@ -50,20 +53,42 @@ impl MockVault {
     pub fn transfer_from(env: Env, spender: Address, from: Address, to: Address, amount: i128) {
         spender.require_auth();
         let k = MockKey::Allow(from.clone(), spender);
-        let a: i128 = env.storage().instance().get(&k).unwrap_or(0);
-        assert!(a >= amount, "allowance");
-        env.storage().instance().set(&k, &(a - amount));
+        let (a, exp): (i128, u32) = env.storage().instance().get(&k).unwrap_or((0, 0));
+        assert!(a >= amount && exp >= env.ledger().sequence(), "allowance");
+        env.storage().instance().set(&k, &(a - amount, exp));
         Self::move_bal(&env, from, to, amount);
     }
     pub fn get_asset_amounts_per_shares(env: Env, vault_shares: i128) -> Vec<i128> {
-        vec![&env, vault_shares * NUM / DEN]
+        vec![&env, vault_shares * Self::num(&env) / DEN]
+    }
+    pub fn get_assets(env: Env) -> Vec<AssetStrategySet> {
+        let s = env.storage().instance();
+        let set = |address| AssetStrategySet { address, strategies: vec![&env] };
+        let mut assets = vec![&env, set(s.get(&MockKey::Usdc).unwrap())];
+        if let Some(extra) = s.get(&MockKey::ExtraAsset) {
+            assets.push_back(set(extra));
+        }
+        assets
+    }
+    pub fn add_asset(env: Env, asset: Address) {
+        env.storage().instance().set(&MockKey::ExtraAsset, &asset);
+    }
+    /// The next withdrawal realises a loss: shares are then worth num / 10.
+    pub fn drop_price_on_withdraw(env: Env, num: i128) {
+        env.storage().instance().set(&MockKey::NumAfterWithdraw, &num);
+    }
+    fn num(env: &Env) -> i128 {
+        env.storage().instance().get(&MockKey::Num).unwrap_or(NUM)
     }
     pub fn withdraw(env: Env, withdraw_shares: i128, min_amounts_out: Vec<i128>, from: Address) -> Vec<i128> {
         from.require_auth();
         let b = Self::balance(env.clone(), from.clone());
         assert!(b >= withdraw_shares, "burn");
         env.storage().instance().set(&MockKey::Bal(from.clone()), &(b - withdraw_shares));
-        let out = withdraw_shares * NUM / DEN;
+        let out = withdraw_shares * Self::num(&env) / DEN;
+        if let Some(n) = env.storage().instance().get::<_, i128>(&MockKey::NumAfterWithdraw) {
+            env.storage().instance().set(&MockKey::Num, &n);
+        }
         assert!(out >= min_amounts_out.get(0).unwrap(), "min out");
         let usdc: Address = env.storage().instance().get(&MockKey::Usdc).unwrap();
         token::Client::new(&env, &usdc).transfer(&env.current_contract_address(), &from, &out);
@@ -308,4 +333,62 @@ fn only_user_can_change_rules() {
     };
     assert!(!signed_by(&t.relayer));
     assert!(signed_by(&t.user));
+}
+
+// ---- Minimum balance is checked on the value left after the withdrawal ----
+
+#[test]
+fn minimum_balance_counts_a_price_drop_during_withdrawal() {
+    let t = setup();
+    t.rules.set_rules(&t.user, &Rules { daily_limit: 1_000 * USDC, min_vault_balance: 22 * USDC });
+    t.vault.drop_price_on_withdraw(&10);
+    // 20 shares stay: worth 22 USDC before the withdrawal, 20 USDC after it.
+    let res = t.rules.try_spend(&t.user, &(80 * USDC), &(80 * USDC), &q(&t.env), &true);
+    assert_eq!(res, Err(Ok(Error::BelowMinimumBalance.into())));
+    assert_eq!(t.usdc.balance(&t.user), 0);
+    assert_eq!(t.vault.balance(&t.user), 100 * USDC);
+}
+
+#[test]
+fn can_leave_exactly_the_minimum_balance() {
+    let t = setup();
+    t.rules.set_rules(&t.user, &Rules { daily_limit: 1_000 * USDC, min_vault_balance: 22 * USDC });
+    t.rules.spend(&t.user, &(80 * USDC), &(80 * USDC), &q(&t.env), &true);
+    assert_eq!(t.vault.balance(&t.user), 20 * USDC);
+}
+
+#[test]
+fn can_empty_the_vault_when_no_minimum_is_set() {
+    let t = setup();
+    t.rules.set_rules(&t.user, &Rules { daily_limit: 1_000 * USDC, min_vault_balance: 0 });
+    t.rules.spend(&t.user, &(100 * USDC), &(100 * USDC), &q(&t.env), &true);
+    assert_eq!(t.usdc.balance(&t.user), 110 * USDC);
+}
+
+#[test]
+fn expired_allowance_stops_fast_pay_but_not_manual_mode() {
+    let t = setup();
+    let seq = t.env.ledger().sequence();
+    t.vault.approve(&t.user, &t.rules.address, &(1_000 * USDC), &(seq + 10));
+    t.env.ledger().set_sequence_number(seq + 11);
+    assert!(t.rules.try_spend(&t.user, &(10 * USDC), &(10 * USDC), &q(&t.env), &true).is_err());
+    t.rules.spend(&t.user, &(10 * USDC), &(10 * USDC), &q(&t.env), &false);
+}
+
+// ---- Only a vault with USDC as its single asset is accepted ----
+
+#[test]
+#[should_panic(expected = "Error(Contract, #9)")]
+fn multi_asset_vault_is_refused() {
+    let t = setup();
+    t.vault.add_asset(&Address::generate(&t.env));
+    t.env.register(SpendingRules, (t.vault.address.clone(), t.usdc.address.clone(), t.relayer.clone()));
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #9)")]
+fn vault_with_another_asset_is_refused() {
+    let t = setup();
+    let other = Address::generate(&t.env);
+    t.env.register(SpendingRules, (t.vault.address.clone(), other, t.relayer.clone()));
 }
