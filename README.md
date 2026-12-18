@@ -16,8 +16,10 @@ Earning yield and spending day to day are still separate steps. Wallets that off
 
 1. **Scan.** The user scans the merchant's QR. Gaian decodes it and returns a quote valid for 120 seconds (local amount, USDC total with fees, quote id).
 2. **Redeem (Soroban).** Our `spending-rules` contract checks the user's on-chain limits, pulls the needed vault shares, redeems them in the DeFindex vault and sends the USDC to the user's own account. The quote id is logged in a contract event.
-3. **Pay (classic tx).** The user signs the Gaian payment with their wallet.
+3. **Pay (classic tx).** One path payment, signed by the user, changes the vault's USDC into the USDC Gaian takes and delivers the exact amount to Gaian with the order's memo.
 4. **Settle.** Gaian pays the merchant in local currency. The rest of the balance keeps earning.
+
+With fast pay the user signs the payment (step 3) first. The server withdraws from savings only after checking that signature against the Gaian order, then sends the payment. One signature covers both steps, and nobody else can trigger a withdrawal through the app.
 
 ### Spending rules, enforced on chain
 

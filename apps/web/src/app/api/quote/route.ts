@@ -1,10 +1,11 @@
+import { StrKey } from "@stellar/stellar-sdk";
 import { isValidAmount, ZERO_DECIMAL } from "@/lib/amount";
 import { summarizeEmv } from "@/lib/emv";
 import { QUOTE_TTL_SECONDS, type Quote, type QuoteError } from "@/lib/quote";
 import { createQuote, isGaianConfigured } from "@/server/gaian";
 import { explain, toQuote } from "@/server/quote-mapping";
 
-// POST /api/quote  { qr: string, amount?: number }
+// POST /api/quote  { qr: string, amount?: number, user?: string }
 //
 // Checks the QR locally (structure, checksum, amount), then asks Gaian for a quote.
 // When Gaian is not configured (no keys in .env.local) it answers with a mock quote,
@@ -38,10 +39,14 @@ export async function POST(request: Request) {
     return fail("Request body must be JSON.", 400);
   }
   if (!parsed || typeof parsed !== "object") return fail("Request body must be a JSON object.", 400);
-  const body = parsed as { qr?: unknown; amount?: unknown };
+  const body = parsed as { qr?: unknown; amount?: unknown; user?: unknown };
 
   const qr = typeof body.qr === "string" ? body.qr.trim() : "";
   if (!qr) return fail("No QR code was sent.", 400);
+
+  // The payer's account: Gaian then only accepts the payment from this address.
+  const user = typeof body.user === "string" ? body.user : undefined;
+  if (user !== undefined && !StrKey.isValidEd25519PublicKey(user)) return fail("The wallet address is not valid.", 400);
 
   const emv = summarizeEmv(qr);
   if (!emv) return fail("This is not a payment QR code.", 422, "unsupported");
@@ -75,7 +80,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const g = await createQuote({ qrString: qr, amount, userId: userId! });
+    const g = await createQuote({ qrString: qr, amount, userId: userId!, fromAddress: user });
     return Response.json(toQuote(g, emv.merchantName));
   } catch (e) {
     const { message, status, code } = explain(e);
