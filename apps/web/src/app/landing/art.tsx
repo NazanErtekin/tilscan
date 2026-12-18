@@ -91,8 +91,11 @@ export function GiftTree({ lit, className = "" }: { lit: number[]; className?: s
         <g key={i} data-bulb={i} data-lit={lit.includes(i)}>
           <circle cx={b.x} cy={b.y} r="4.5" fill="#8fb5a6" />
           <g className={fade} opacity={lit.includes(i) ? 1 : 0}>
-            <circle cx={b.x} cy={b.y} r="10" fill="#f7c548" opacity="0.45" />
-            <circle cx={b.x} cy={b.y} r="5" fill="#ffdf7e" />
+            {/* Mixed speeds and starting points, so the bulbs don't blink together. */}
+            <g className="twinkle" style={{ animationDuration: `${2 + (i % 5) * 0.3}s`, animationDelay: `${-(i % 7) * 0.4}s` }}>
+              <circle cx={b.x} cy={b.y} r="10" fill="#f7c548" opacity="0.45" />
+              <circle cx={b.x} cy={b.y} r="5" fill="#ffdf7e" />
+            </g>
           </g>
         </g>
       ))}
