@@ -9,7 +9,7 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 
 - [ ] Stellar Passport builder profili aç, GitHub'ı bağla (yoksa diskalifiye) — **Nazan** · 17 Ara
 - [ ] Stellar Passport builder profili aç, GitHub'ı bağla (yoksa diskalifiye) — **Büşra** · 17 Ara
-- [ ] Hackathon'a Passport üzerinden kaydol, repoyu Passport'a bağla — **Nazan** · 17 Ara
+- [ ] Takımı hackathon'a Passport üzerinden kaydet, repoyu Passport'a bağla (takım kaptanı) — **Büşra** · 17 Ara
 - [ ] Mentorlara sor: bir proje hem sponsor track'e hem ana track'e girebilir mi? — **Büşra** · 17 Ara
 - [ ] Gün sonu karar: Gaian testnet'te mi, mainnet'te mi, yoksa B planı mı (Fystack / Abroad)? — **Nazan + Büşra** · 17 Ara
 
