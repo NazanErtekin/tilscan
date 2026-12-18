@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ContractError, getFastPayAllowance, getShareBalance, setFastPay, setRules } from "@/lib/soroban";
+import { ContractError, getFastPayAllowance, getSavingsValue, getShareBalance, setFastPay, setRules } from "@/lib/soroban";
 import { formatStroopsDown, formatUsd } from "@/lib/money";
 import { fromStroops, toStroops } from "@/lib/usdc";
 import { freighterSigner } from "../../use-wallet";
@@ -134,19 +134,19 @@ function Editor({ user, data, reload, justSaved, onSaved }: {
 }) {
   const [dailyText, setDailyText] = useState(() => fromStroops(data.rules?.dailyLimit ?? DEFAULT_DAILY));
   const [keepText, setKeepText] = useState(() => fromStroops(data.rules?.minVaultBalance ?? ZERO));
-  const [busy, setBusy] = useState<null | "save" | "fastpay">(null);
+  const [busy, setBusy] = useState<null | "save" | "on" | "off">(null);
   const [notice, setNotice] = useState<string | null>(justSaved ? "Limits saved." : null);
   const [formError, setFormError] = useState<string | null>(null);
   // What is on chain. Normally a save remounts the editor via reload; if that refresh fails,
   // this still marks the new values as saved so the button can't send them twice.
   const [saved, setSaved] = useState(data.rules);
-  const [fast, setFast] = useState<{ shares: bigint; allowance: bigint } | null>(null);
+  const [fast, setFast] = useState<{ shares: bigint; usdc: bigint; allowance: bigint } | null>(null);
   const mounted = useRef(true);
 
   const loadFast = useCallback(async () => {
     try {
-      const [shares, allowance] = await Promise.all([getShareBalance(user), getFastPayAllowance(user)]);
-      if (mounted.current) setFast({ shares, allowance });
+      const [savings, allowance] = await Promise.all([getSavingsValue(user), getFastPayAllowance(user)]);
+      if (mounted.current) setFast({ ...savings, allowance });
     } catch {
       // Fast pay status is secondary; the limits still work without it.
     }
@@ -190,18 +190,21 @@ function Editor({ user, data, reload, justSaved, onSaved }: {
     }
   }
 
-  async function toggleFastPay() {
-    if (!fast) return;
-    const on = fast.allowance > ZERO;
+  /** Turning on also renews: it covers today's savings again, for another 30 days. */
+  async function changeFastPay(turnOn: boolean) {
+    if (!fast || busy !== null) return;
     setFormError(null);
     setNotice(null);
-    setBusy("fastpay");
+    setBusy(turnOn ? "on" : "off");
     try {
-      await setFastPay(user, on ? ZERO : fast.shares, FAST_PAY_DAYS, freighterSigner(user));
+      // Read the shares now: money may have been added or spent since the page loaded.
+      const shares = turnOn ? await getShareBalance(user) : ZERO;
+      if (turnOn && shares === ZERO) throw new ContractError("Add money to savings first.");
+      await setFastPay(user, shares, FAST_PAY_DAYS, freighterSigner(user));
       if (!mounted.current) return;
       // Show the new state now; loadFast replaces it with the chain's view if it can.
-      setFast({ shares: fast.shares, allowance: on ? ZERO : fast.shares });
-      setNotice(on ? "Fast pay is off." : `Fast pay is on for ${FAST_PAY_DAYS} days.`);
+      setFast({ ...fast, shares: turnOn ? shares : fast.shares, allowance: shares });
+      setNotice(turnOn ? `Fast pay is on for ${FAST_PAY_DAYS} days.` : "Fast pay is off.");
       await loadFast();
     } catch (e) {
       if (mounted.current) setFormError(message(e));
@@ -217,7 +220,12 @@ function Editor({ user, data, reload, justSaved, onSaved }: {
   };
 
   const fastOn = !!fast && fast.allowance > ZERO;
+  const coversAll = !!fast && fast.allowance >= fast.shares;
+  // Paying uses the permission up, and money added later is not part of it.
+  const covered = !fast || fast.shares === ZERO ? ZERO : coversAll ? fast.usdc : (fast.usdc * fast.allowance) / fast.shares;
   const fastBlocked = !fastOn && (!saved || !fast || fast.shares === ZERO);
+
+  const fastButton = "rounded-[14px] border-2 border-line px-4 py-2 text-[17px] font-medium disabled:opacity-40";
 
   return (
     <Screen>
@@ -257,17 +265,28 @@ function Editor({ user, data, reload, justSaved, onSaved }: {
               ? !saved
                 ? "Save your limits first."
                 : "Add money to savings first."
-              : "Pay with one signature. Limits still apply."}
+              : !fastOn
+                ? "Pay with one signature. Limits still apply."
+                : coversAll
+                  ? "Covers all your savings. Limits still apply."
+                  : `Covers ${formatStroopsDown(covered)} of your ${formatStroopsDown(fast!.usdc)}. Renew to cover it all.`}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={toggleFastPay}
-          disabled={busy !== null || fastBlocked}
-          className="shrink-0 rounded-[14px] border-2 border-line px-4 py-2 text-[17px] font-medium disabled:opacity-40"
-        >
-          {busy === "fastpay" ? "Confirm in Freighter…" : fastOn ? "Turn off" : "Turn on"}
-        </button>
+        <div className="flex shrink-0 flex-col gap-2">
+          {fastOn && (
+            <button type="button" onClick={() => void changeFastPay(true)} disabled={busy !== null} className={fastButton}>
+              {busy === "on" ? "Confirm in Freighter…" : "Renew"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void changeFastPay(!fastOn)}
+            disabled={busy !== null || fastBlocked}
+            className={fastButton}
+          >
+            {busy === (fastOn ? "off" : "on") ? "Confirm in Freighter…" : fastOn ? "Turn off" : "Turn on"}
+          </button>
+        </div>
       </section>
 
       {notice && <p role="status" className="mt-4 text-[17px] text-gold">{notice}</p>}

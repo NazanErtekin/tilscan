@@ -8,7 +8,6 @@ import {
   isConnected,
   requestAccess,
   signTransaction,
-  WatchWalletChanges,
 } from "@stellar/freighter-api";
 import { ContractError, NETWORK_PASSPHRASE, type Signer } from "@/lib/soroban";
 
@@ -18,13 +17,44 @@ export type WalletState =
   | { status: "disconnected" }
   | { status: "connected"; address: string; network: string };
 
+const POLL_MS = 2000;
+// Freighter sometimes fails to answer once (it does when it restarts). Only a run of
+// misses means it is locked or access was revoked: a page may be in the middle of a payment.
+const MISSES_TO_DISCONNECT = 3;
+
+/**
+ * Follows account and network switches made inside Freighter. Written here because the
+ * library's WatchWalletChanges crashes, and stops for good, on an answer without network
+ * details (freighter-api 6.0.1 and 6.0.2). Returns a function that stops it.
+ */
+function watchWallet(onChange: (wallet: { address: string; network: string } | null) => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+  let misses = 0;
+  const poll = async () => {
+    const wallet = await Promise.all([getAddress(), getNetwork()]).then(
+      ([a, n]) => (a.error || n.error || !a.address || !n.network ? null : { address: a.address, network: n.network }),
+      () => null,
+    );
+    if (stopped) return;
+    misses = wallet ? 0 : misses + 1;
+    if (wallet || misses >= MISSES_TO_DISCONNECT) onChange(wallet);
+    timer = setTimeout(poll, POLL_MS);
+  };
+  timer = setTimeout(poll, POLL_MS);
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+}
+
 /** Freighter connection for pages that need the user's address and signature. */
 export function useWallet() {
   const [state, setState] = useState<WalletState>({ status: "loading" });
   const [connectError, setConnectError] = useState<string | null>(null);
 
   useEffect(() => {
-    let watcher: WatchWalletChanges | null = null;
+    let stopWatching: (() => void) | undefined;
     let cancelled = false;
     (async () => {
       try {
@@ -45,14 +75,11 @@ export function useWallet() {
           setState({ status: "disconnected" });
         }
         if (cancelled) return;
-        // Follow account or network switches made inside Freighter. Locking Freighter or
-        // revoking access reports an empty address (or an error): treat that as disconnected.
-        watcher = new WatchWalletChanges(2000);
-        watcher.watch(({ address, network, error }) => {
+        stopWatching = watchWallet((w) => {
           setState((s) => {
             if (s.status !== "connected") return s;
-            if (error || !address) return { status: "disconnected" };
-            return s.address !== address || s.network !== network ? { status: "connected", address, network } : s;
+            if (!w) return { status: "disconnected" };
+            return s.address !== w.address || s.network !== w.network ? { status: "connected", ...w } : s;
           });
         });
       } catch {
@@ -61,7 +88,7 @@ export function useWallet() {
     })();
     return () => {
       cancelled = true;
-      watcher?.stop();
+      stopWatching?.();
     };
   }, []);
 
