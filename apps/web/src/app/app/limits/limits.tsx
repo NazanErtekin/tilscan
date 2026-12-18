@@ -43,6 +43,8 @@ const FORM_ID = "limits-form";
 // Design: "Limits". Values are written to the spending-rules Soroban contract.
 export default function Limits({ user }: { user: string }) {
   const { data, error, reload } = useAccount(user);
+  // Kept here because the editor remounts after a save and would lose its message.
+  const [savedOnce, setSavedOnce] = useState(false);
 
   if (!data) {
     return (
@@ -63,7 +65,7 @@ export default function Limits({ user }: { user: string }) {
   }
   // Remount the editor whenever the saved rules change, so its fields start from them.
   const key = data.rules ? `${data.rules.dailyLimit}-${data.rules.minVaultBalance}` : "none";
-  return <Editor key={key} user={user} data={data} reload={reload} />;
+  return <Editor key={key} user={user} data={data} reload={reload} justSaved={savedOnce} onSaved={() => setSavedOnce(true)} />;
 }
 
 /** An amount you can type, with − and + for quick steps. */
@@ -123,11 +125,17 @@ function AmountField({ label, text, step, min, max, onChange, help, disabled }: 
   );
 }
 
-function Editor({ user, data, reload }: { user: string; data: AccountData; reload: () => Promise<boolean> }) {
+function Editor({ user, data, reload, justSaved, onSaved }: {
+  user: string;
+  data: AccountData;
+  reload: () => Promise<boolean>;
+  justSaved: boolean;
+  onSaved: () => void;
+}) {
   const [dailyText, setDailyText] = useState(() => fromStroops(data.rules?.dailyLimit ?? DEFAULT_DAILY));
   const [keepText, setKeepText] = useState(() => fromStroops(data.rules?.minVaultBalance ?? ZERO));
   const [busy, setBusy] = useState<null | "save" | "fastpay">(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(justSaved ? "Limits saved." : null);
   const [formError, setFormError] = useState<string | null>(null);
   // What is on chain. Normally a save remounts the editor via reload; if that refresh fails,
   // this still marks the new values as saved so the button can't send them twice.
@@ -159,8 +167,9 @@ function Editor({ user, data, reload }: { user: string; data: AccountData; reloa
   const changed = !saved || daily !== saved.dailyLimit || keep !== saved.minVaultBalance;
 
   async function save() {
-    if (daily === null || keep === null || !changed || busy !== null) return;
+    if (daily === null || keep === null || busy !== null) return;
     setFormError(null);
+    if (!changed) return setNotice("These limits are already saved. Change an amount to save new ones.");
     setNotice(null);
     setBusy("save");
     try {
@@ -169,6 +178,7 @@ function Editor({ user, data, reload }: { user: string; data: AccountData; reloa
       if (!mounted.current) return;
       setSaved(rules);
       setNotice("Limits saved.");
+      onSaved();
       // On success this remounts the editor with the values read back from chain.
       if (!(await reload()) && mounted.current) {
         setFormError("Saved, but the latest numbers could not load. Reload the page to see them.");
@@ -200,6 +210,12 @@ function Editor({ user, data, reload }: { user: string; data: AccountData; reloa
     }
   }
 
+  const edit = (setText: (t: string) => void) => (t: string) => {
+    setText(t);
+    setNotice(null);
+    setFormError(null);
+  };
+
   const fastOn = !!fast && fast.allowance > ZERO;
   const fastBlocked = !fastOn && (!saved || !fast || fast.shares === ZERO);
 
@@ -213,7 +229,7 @@ function Editor({ user, data, reload }: { user: string; data: AccountData; reloa
         step={DAILY_STEP}
         min={DAILY_MIN}
         max={DAILY_MAX}
-        onChange={setDailyText}
+        onChange={edit(setDailyText)}
         help="The most you can spend in one day."
         disabled={busy !== null}
       />
@@ -223,7 +239,7 @@ function Editor({ user, data, reload }: { user: string; data: AccountData; reloa
         step={KEEP_STEP}
         min={ZERO}
         max={KEEP_MAX}
-        onChange={setKeepText}
+        onChange={edit(setKeepText)}
         help="Payments stop before savings drop below this."
         disabled={busy !== null}
       />
@@ -254,8 +270,8 @@ function Editor({ user, data, reload }: { user: string; data: AccountData; reloa
         </button>
       </section>
 
-      {notice && <p className="mt-4 text-[17px] text-gold">{notice}</p>}
-      {formError && <p className="mt-4 text-[17px] text-gold">{formError}</p>}
+      {notice && <p role="status" className="mt-4 text-[17px] text-gold">{notice}</p>}
+      {formError && <p role="alert" className="mt-4 text-[17px] text-gold">{formError}</p>}
       <Spacer />
       {/* The fields and the button join this form by id, so Enter saves too. */}
       <form
@@ -265,8 +281,8 @@ function Editor({ user, data, reload }: { user: string; data: AccountData; reloa
           void save();
         }}
       />
-      <Button type="submit" form={FORM_ID} className="mt-8" disabled={busy !== null || !valid || !changed}>
-        {busy === "save" ? "Confirm in Freighter…" : changed ? "Save limits" : "Limits saved"}
+      <Button type="submit" form={FORM_ID} className="mt-8" disabled={busy !== null || !valid}>
+        {busy === "save" ? "Confirm in Freighter…" : "Save limits"}
       </Button>
     </Screen>
   );
