@@ -7,6 +7,7 @@ import { daysUntilChristmas, type Theme } from "@/lib/theme";
 import { Digits } from "../app/ui";
 import { useTheme } from "../use-theme";
 import {
+  BULB_COUNT,
   BreadArt,
   CakeArt,
   ChocolateArt,
@@ -24,7 +25,6 @@ import {
 type Product = { name: string; noun: string; local: number; currency: string; cents: number; Art: ComponentType };
 
 const PRODUCTS: Record<Theme, Product[]> = {
-  // In the order their lights sit on the tree, top to bottom.
   christmas: [
     { name: "Christmas cake", noun: "cake", local: 65000, currency: "VND", cents: 250, Art: CakeArt },
     { name: "Star lantern", noun: "lantern", local: 580, currency: "PHP", cents: 1000, Art: LanternArt },
@@ -50,6 +50,16 @@ const READING_MS = 900;
 // Sped up so the growth is visible; the note under the products says so.
 const TICK_MS = 100;
 const EARNED_PER_TICK = 0.0002;
+
+/** Adds `count` random bulbs to the ones already lit. */
+function lightMore(lit: number[], count: number) {
+  const dark = Array.from({ length: BULB_COUNT }, (_, i) => i).filter((i) => !lit.includes(i));
+  const next = [...lit];
+  for (let k = 0; k < count && dark.length > 0; k++) {
+    next.push(...dark.splice(Math.floor(Math.random() * dark.length), 1));
+  }
+  return next;
+}
 
 const noSubscription = () => () => {};
 
@@ -96,6 +106,7 @@ function Page({ theme }: { theme: Theme }) {
   const copy = COPY[theme];
 
   const [paid, setPaid] = useState<boolean[]>(() => products.map(() => false));
+  const [lit, setLit] = useState<number[]>([]); // bulbs on the tree
   const [spent, setSpent] = useState(0); // cents
   const [reading, setReading] = useState<number | null>(null);
   const [refused, setRefused] = useState<number | null>(null); // last tap went over the limit
@@ -104,7 +115,7 @@ function Page({ theme }: { theme: Theme }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  // One payment at a time, so `spent` cannot change between the tap and the timer.
+  // One payment at a time, so this state cannot change between the tap and the timer.
   function pay(i: number) {
     if (reading !== null) return;
     const p = products[i];
@@ -119,7 +130,12 @@ function Page({ theme }: { theme: Theme }) {
         return;
       }
       setSpent(spent + p.cents);
-      setPaid((list) => list.map((v, k) => v || k === i));
+      if (!paid[i]) {
+        // An even share each, so the fourth different gift lights the last bulb.
+        const unpaid = paid.filter((v) => !v).length;
+        setLit(lightMore(lit, Math.ceil((BULB_COUNT - lit.length) / unpaid)));
+        setPaid(paid.map((v, k) => v || k === i));
+      }
       setMessage(`${price} paid for the ${p.noun}. The rest is still earning.`);
     }, READING_MS);
   }
@@ -128,6 +144,7 @@ function Page({ theme }: { theme: Theme }) {
     clearTimeout(timer.current);
     setReading(null);
     setPaid(products.map(() => false));
+    setLit([]);
     setSpent(0);
     setRefused(null);
     setMessage("Nothing spent yet");
@@ -171,7 +188,7 @@ function Page({ theme }: { theme: Theme }) {
             </Link>
           </div>
           {christmas ? (
-            <GiftTree lit={paid} className="mx-auto w-full max-w-[340px] lg:max-w-[430px]" />
+            <GiftTree lit={lit} className="mx-auto w-full max-w-[340px] lg:max-w-[430px]" />
           ) : (
             <CounterStand paid={spent > 0} className="mx-auto w-full max-w-[340px] lg:max-w-[400px] lg:self-end" />
           )}

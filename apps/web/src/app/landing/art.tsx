@@ -11,13 +11,21 @@ const TIERS = [
   { a: 180, b: 341, hw: 135, fill: "#1b6b53" },
   { a: 255, b: 428, hw: 161, fill: "#176049" },
 ];
-// One string of lights per product, top to bottom.
+// Strings of bulbs, top to bottom.
 const STRINGS = [
   { y: 138, hw: 32, n: 5 },
   { y: 226, hw: 64, n: 7 },
   { y: 312, hw: 92, n: 9 },
   { y: 396, hw: 108, n: 10 },
-];
+].map((s) => ({
+  ...s,
+  bulbs: Array.from({ length: s.n }, (_, k) => {
+    const t = (k / (s.n - 1)) * 2 - 1;
+    return { x: CX + t * s.hw, y: s.y + 12 * (1 - t * t) };
+  }),
+}));
+const BULBS = STRINGS.flatMap((s) => s.bulbs);
+export const BULB_COUNT = BULBS.length;
 const BAUBLES: [number, number, string][] = [
   [180, 197, "#b3162f"],
   [234, 183, "#f3b52f"],
@@ -51,9 +59,9 @@ const star = (cx: number, cy: number, r: number, inner = 0.5) =>
     return `${(cx + rr * Math.cos(angle)).toFixed(2)},${(cy + rr * Math.sin(angle)).toFixed(2)}`;
   }).join(" ");
 
-/** The hero tree. `lit[i]` turns on string i; the star glows when all are on. */
-export function GiftTree({ lit, className = "" }: { lit: boolean[]; className?: string }) {
-  const all = lit.every(Boolean);
+/** The hero tree. `lit` holds the bulbs that are on; the star glows when all are. */
+export function GiftTree({ lit, className = "" }: { lit: number[]; className?: string }) {
+  const all = lit.length === BULB_COUNT;
   const fade = "transition-opacity duration-500";
   return (
     <svg viewBox="0 0 400 500" className={className} aria-hidden="true">
@@ -76,28 +84,18 @@ export function GiftTree({ lit, className = "" }: { lit: boolean[]; className?: 
           <circle cx={x - 4} cy={y - 4} r="2.5" fill="white" opacity="0.5" />
         </g>
       ))}
-      {STRINGS.map((s, i) => {
-        const bulbs = Array.from({ length: s.n }, (_, k) => {
-          const t = (k / (s.n - 1)) * 2 - 1;
-          return { x: CX + t * s.hw, y: s.y + 12 * (1 - t * t) };
-        });
-        return (
-          <g key={s.y} data-string={i} data-lit={lit[i]}>
-            <path d={`M${CX - s.hw} ${s.y}Q${CX} ${s.y + 24} ${CX + s.hw} ${s.y}`} fill="none" stroke="#0b3b30" strokeWidth="2" />
-            {bulbs.map((b) => (
-              <circle key={b.x} cx={b.x} cy={b.y} r="4.5" fill="#8fb5a6" />
-            ))}
-            <g className={fade} opacity={lit[i] ? 1 : 0}>
-              {bulbs.map((b) => (
-                <g key={b.x}>
-                  <circle cx={b.x} cy={b.y} r="10" fill="#f7c548" opacity="0.45" />
-                  <circle cx={b.x} cy={b.y} r="5" fill="#ffdf7e" />
-                </g>
-              ))}
-            </g>
+      {STRINGS.map((s) => (
+        <path key={s.y} d={`M${CX - s.hw} ${s.y}Q${CX} ${s.y + 24} ${CX + s.hw} ${s.y}`} fill="none" stroke="#0b3b30" strokeWidth="2" />
+      ))}
+      {BULBS.map((b, i) => (
+        <g key={i} data-bulb={i} data-lit={lit.includes(i)}>
+          <circle cx={b.x} cy={b.y} r="4.5" fill="#8fb5a6" />
+          <g className={fade} opacity={lit.includes(i) ? 1 : 0}>
+            <circle cx={b.x} cy={b.y} r="10" fill="#f7c548" opacity="0.45" />
+            <circle cx={b.x} cy={b.y} r="5" fill="#ffdf7e" />
           </g>
-        );
-      })}
+        </g>
+      ))}
       <circle cx={CX} cy="42" r="40" fill="#f7c548" className={fade} opacity={all ? 0.35 : 0} />
       <polygon points={star(CX, 44, 31)} fill={all ? "#f7c548" : "#d9b65a"} stroke={all ? "#f7c548" : "#d9b65a"} strokeWidth="5" strokeLinejoin="round" />
 
