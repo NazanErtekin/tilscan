@@ -16,13 +16,13 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 ## Akıllı kontrat (Soroban)
 
 - [x] `spending-rules` kontratı: günlük limit, kasada kalacak en az tutar, hızlı/elle ödeme, harcama kaydı — **Nazan** · 17 Ara
-- [ ] Kontratı testnet'e deploy et, adresi README'ye yaz — **Nazan** · 17 Ara
+- [x] Kontratı testnet'e deploy et, adresi README'ye yaz — **Nazan** · 17 Ara
 - [ ] Gerçek kasada `approve` + `spend` akışını bir kez elle dene — **Nazan** · 17 Ara
 
 ## Birikim (DeFindex, Blend)
 
 - [ ] DeFindex API anahtarı al (console.defindex.io) — **Nazan** · 17 Ara
-- [ ] Sıfırlamadan sonraki güncel testnet USDC kasa adresini bul — **Nazan** · 17 Ara
+- [x] Sıfırlamadan sonraki güncel testnet USDC kasa adresini bul — **Nazan** · 17 Ara
 - [ ] Kasaya yatır ve çek (API ile), `invest: false` sorununa bak — **Nazan** · 17 Ara
 
 ## Ödeme (Gaian)
