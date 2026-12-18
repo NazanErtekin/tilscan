@@ -215,3 +215,12 @@ export async function setFastPay(user: string, shares: bigint, days: number, sig
   await invoke(user, VAULT_ID, "approve", [addr(user), addr(SPENDING_RULES_ID), i128(shares), u32(expiration)], sign);
   return expiration;
 }
+
+/** USDC value of the user's vault shares (7 decimals). 0 when they hold none. */
+export async function getSavingsValue(user: string): Promise<{ shares: bigint; usdc: bigint }> {
+  requireIds();
+  const shares = await getShareBalance(user);
+  if (shares === ZERO) return { shares, usdc: ZERO };
+  const amounts = (await read(VAULT_ID, "get_asset_amounts_per_shares", [i128(shares)], user)) as bigint[];
+  return { shares, usdc: BigInt(amounts?.[0] ?? 0) };
+}

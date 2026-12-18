@@ -9,7 +9,8 @@ type Props = { onResult: (text: string) => void; disabled?: boolean };
 // Desktop Chrome on Linux/Windows has no BarcodeDetector, so jsQR does the decoding.
 export default function QrScanner({ onResult, disabled = false }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [cameraOn, setCameraOn] = useState(false);
+  // The scan screen opens straight onto the camera (design: "Kamera görüntüsü ve sarı köşeler").
+  const [cameraOn, setCameraOn] = useState(true);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [pasted, setPasted] = useState("");
@@ -112,80 +113,86 @@ export default function QrScanner({ onResult, disabled = false }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
+      {/* Viewfinder with the yellow corners from the design. */}
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-pine-3">
         {cameraOn ? (
-          <>
-            <video
-              ref={videoRef}
-              className="aspect-square w-full rounded-2xl bg-black object-cover"
-              muted
-              playsInline
-            />
-            <button onClick={() => setCameraOn(false)} className="text-sm underline">
-              Stop camera
-            </button>
-          </>
+          <video ref={videoRef} className="h-full w-full object-cover" muted playsInline />
         ) : (
-          <button
-            disabled={disabled}
-            onClick={() => {
-              setCameraError(null);
-              setCameraOn(true);
-            }}
-            className="rounded-full bg-black px-5 py-3 font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black"
-          >
-            Scan with camera
-          </button>
+          <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
+            <p className="text-[18px]">{cameraError ?? "The camera is off."}</p>
+            <button
+              disabled={disabled}
+              onClick={() => {
+                setCameraError(null);
+                setCameraOn(true);
+              }}
+              className="rounded-[14px] bg-gold px-5 py-3 text-[18px] font-medium text-pine disabled:opacity-50"
+            >
+              Turn on camera
+            </button>
+          </div>
         )}
-        {cameraError && <p className="text-sm text-red-600">{cameraError}</p>}
-      </section>
+        <Corners />
+      </div>
+      <p className="text-center text-[18px]">Point your camera at the code on the counter.</p>
 
-      <section className="flex flex-col gap-2">
-        <label className="text-sm font-medium" htmlFor="qr-file">
-          Or upload a picture of the QR
-        </label>
-        <input
-          id="qr-file"
-          type="file"
-          accept="image/*"
-          disabled={disabled}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file && !disabled) decodeFile(file);
-            e.target.value = "";
-          }}
-          className="text-sm"
-        />
-        {fileError && <p className="text-sm text-red-600">{fileError}</p>}
-      </section>
+      <details className="rounded-[14px] border-2 border-line px-4 py-3 text-[17px]">
+        <summary className="cursor-pointer font-medium">Other ways to add a code</summary>
+        <div className="mt-4 flex flex-col gap-5">
+          <label className="flex flex-col gap-2">
+            Upload a picture of the code
+            <input
+              type="file"
+              accept="image/*"
+              disabled={disabled}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file && !disabled) decodeFile(file);
+                e.target.value = "";
+              }}
+              className="text-[16px]"
+            />
+          </label>
+          {fileError && <p className="text-[16px] text-gold">{fileError}</p>}
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (pasted.trim() && !disabled) onResult(pasted.trim());
+            }}
+          >
+            <label htmlFor="qr-text">Paste the code text</label>
+            <textarea
+              id="qr-text"
+              value={pasted}
+              onChange={(e) => setPasted(e.target.value)}
+              rows={3}
+              placeholder="000201010212…"
+              className="rounded-[14px] border-2 border-line bg-deep p-3 font-mono text-[16px] text-white placeholder:text-white/40"
+            />
+            <button
+              type="submit"
+              disabled={disabled || !pasted.trim()}
+              className="self-start rounded-[14px] border-2 border-line px-4 py-2 font-medium disabled:opacity-50"
+            >
+              Use this code
+            </button>
+          </form>
+        </div>
+      </details>
+    </div>
+  );
+}
 
-      <form
-        className="flex flex-col gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (pasted.trim() && !disabled) onResult(pasted.trim());
-        }}
-      >
-        <label className="text-sm font-medium" htmlFor="qr-text">
-          Or paste the QR text
-        </label>
-        <textarea
-          id="qr-text"
-          value={pasted}
-          onChange={(e) => setPasted(e.target.value)}
-          rows={3}
-          placeholder="000201010212…"
-          className="rounded-xl border border-zinc-300 bg-white p-3 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-900"
-        />
-        <button
-          type="submit"
-          disabled={disabled || !pasted.trim()}
-          className="self-start rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium disabled:opacity-50 dark:border-zinc-700"
-        >
-          Use this QR
-        </button>
-      </form>
+function Corners() {
+  const c = "absolute h-9 w-9 border-gold";
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-[18%]">
+      <span className={`${c} top-0 left-0 rounded-tl-lg border-t-[6px] border-l-[6px]`} />
+      <span className={`${c} top-0 right-0 rounded-tr-lg border-t-[6px] border-r-[6px]`} />
+      <span className={`${c} bottom-0 left-0 rounded-bl-lg border-b-[6px] border-l-[6px]`} />
+      <span className={`${c} right-0 bottom-0 rounded-br-lg border-r-[6px] border-b-[6px]`} />
     </div>
   );
 }
