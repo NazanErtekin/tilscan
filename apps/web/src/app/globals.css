@@ -1,26 +1,43 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Tilscan design tokens (Tilscan-tasarim.pdf, page 2). */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-pine: #0b3b30; /* dark background, main text on light */
+  --color-pine-2: #0f4a3b; /* landing band, plain-theme site button */
+  --color-pine-3: #17604b; /* secondary button, confirmation text */
+  --color-deep: #062a21; /* scan background, input box */
+  --color-gold: #f7c548; /* app primary button, Confirm background */
+  --color-red: #b3162f; /* Christmas accent, errors */
+  --color-snow: #f4f8f6; /* light background */
+  --color-mist: #e3eee9; /* product section */
+  --color-muted: #3f5f55; /* secondary text on light */
+  --color-line: #2e7d67; /* list rules, secondary button outline */
+
+  --font-sans: var(--font-jost);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-pine);
+  color: white;
+  font-family: var(--font-jost), system-ui, sans-serif;
+}
+
+/* Live balance: every digit sits in a fixed 0.58em box so the number never jitters. */
+.digits > span {
+  display: inline-block;
+  width: 0.58em;
+  text-align: center;
+}
+.digits > span.sep {
+  width: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

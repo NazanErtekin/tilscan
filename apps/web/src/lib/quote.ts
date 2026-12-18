@@ -12,8 +12,11 @@ export type Quote = {
   usdcFee: number;
   usdcTotal: number; // what leaves the user's vault
   usdcTotalExact: string; // same, as the 7-decimal string Gaian quoted, for the on-chain spend
+  rate?: number; // local currency per 1 USD, as quoted
   expiresAt: string; // ISO time
   mock: boolean; // true when made up locally because Gaian is not configured
 };
 
-export type QuoteError = { error: string };
+// code "unsupported": the QR itself cannot be paid (not a payment code, damaged, or a
+// currency or system we do not support). The app then shows "We can't pay this code".
+export type QuoteError = { error: string; code?: "unsupported" };

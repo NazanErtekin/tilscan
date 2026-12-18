@@ -39,6 +39,7 @@ export function toQuote(g: GaianQuote, fallbackMerchant?: string): Quote {
     usdcFee: Number(fromStroops(fee)),
     usdcTotal: Number(fromStroops(total)),
     usdcTotalExact: fromStroops(total),
+    rate: g.exchangeRate && Number.isFinite(Number(g.exchangeRate)) ? Number(g.exchangeRate) : undefined,
     // Gaian documents 120 s; if expiresAt is missing or odd, assume that.
     expiresAt: Number.isFinite(expires)
       ? new Date(expires).toISOString()
@@ -48,7 +49,7 @@ export function toQuote(g: GaianQuote, fallbackMerchant?: string): Quote {
 }
 
 /** A Gaian failure as a message for the payer. Credentials problems are ours, not theirs. */
-export function explain(e: unknown): { message: string; status: number } {
+export function explain(e: unknown): { message: string; status: number; code?: "unsupported" } {
   if (!(e instanceof GaianError)) return { message: "Could not get a quote. Try again.", status: 502 };
   if (e.status === 401 || e.status === 403) {
     if (e.code === "USER_NOT_ELIGIBLE") return { message: "This account is not approved to pay in this country yet.", status: 403 };
@@ -70,6 +71,8 @@ export function explain(e: unknown): { message: string; status: number } {
     console.error("Gaian request/response problem:", e.status, e.code, e.message);
     return { message: "Could not get a quote for this QR code. Try again.", status: 502 };
   }
+  // Gaian could not read the code, or it is from a market we cannot pay.
+  if (/^(QR_|COUNTRY_)/.test(e.code ?? "")) return { message: e.message, status: 422, code: "unsupported" };
   // Other 4xx are about the QR or amount (e.g. "Amount must be at least 10,000 VND"):
   // Gaian's own message is specific and safe to show.
   return { message: e.message, status: 422 };

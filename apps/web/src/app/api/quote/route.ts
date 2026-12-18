@@ -27,7 +27,8 @@ const MOCK_RATES: Record<string, number> = {
 };
 const MOCK_FEE_RATE = 0.005;
 
-const fail = (error: string, status: number) => Response.json({ error } satisfies QuoteError, { status });
+const fail = (error: string, status: number, code?: QuoteError["code"]) =>
+  Response.json({ error, code } satisfies QuoteError, { status });
 
 export async function POST(request: Request) {
   let parsed: unknown;
@@ -43,9 +44,9 @@ export async function POST(request: Request) {
   if (!qr) return fail("No QR code was sent.", 400);
 
   const emv = summarizeEmv(qr);
-  if (!emv) return fail("This is not a payment QR code.", 422);
-  if (!emv.crcValid) return fail("The QR code is damaged (checksum does not match).", 422);
-  if (emv.problem) return fail(emv.problem, 422);
+  if (!emv) return fail("This is not a payment QR code.", 422, "unsupported");
+  if (!emv.crcValid) return fail("The QR code is damaged (checksum does not match).", 422, "unsupported");
+  if (emv.problem) return fail(emv.problem, 422, "unsupported");
 
   // Keys present means live: a missing user id is then a setup error, never a silent mock.
   const live = isGaianConfigured();
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
   }
   const currency = emv.currency ?? "";
   const supported = live ? GAIAN_CURRENCIES.has(currency) : Object.hasOwn(MOCK_RATES, currency);
-  if (!supported) return fail(`Currency ${currency || "unknown"} is not supported.`, 422);
+  if (!supported) return fail(`Currency ${currency || "unknown"} is not supported.`, 422, "unsupported");
 
   // Dynamic QRs carry the amount (tag 54); static ones need the user to type it.
   const amount = emv.amount ?? (typeof body.amount === "number" ? body.amount : NaN);
@@ -77,8 +78,8 @@ export async function POST(request: Request) {
     const g = await createQuote({ qrString: qr, amount, userId: userId! });
     return Response.json(toQuote(g, emv.merchantName));
   } catch (e) {
-    const { message, status } = explain(e);
-    return fail(message, status);
+    const { message, status, code } = explain(e);
+    return fail(message, status, code);
   }
 }
 
@@ -95,6 +96,7 @@ function mockQuote(merchantName: string, localAmount: number, localCurrency: str
     usdcFee,
     usdcTotal,
     usdcTotalExact: usdcTotal.toFixed(7),
+    rate,
     expiresAt: new Date(Date.now() + QUOTE_TTL_SECONDS * 1000).toISOString(),
     mock: true,
   };
