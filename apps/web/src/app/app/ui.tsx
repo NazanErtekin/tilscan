@@ -68,7 +68,7 @@ const BUTTONS: Record<ButtonKind, string> = {
 };
 
 const buttonClass = (kind: ButtonKind, extra = "") =>
-  `flex h-16 w-full items-center justify-center rounded-[14px] px-5 text-[20px] font-medium transition-opacity disabled:opacity-50 ${BUTTONS[kind]} ${extra}`;
+  `flex h-16 w-full items-center justify-center rounded-[14px] px-3 text-[20px] font-medium transition-opacity disabled:opacity-50 ${BUTTONS[kind]} ${extra}`;
 
 export function Button({ kind = "gold", className = "", ...rest }: ComponentProps<"button"> & { kind?: ButtonKind }) {
   return <button {...rest} className={buttonClass(kind, className)} />;

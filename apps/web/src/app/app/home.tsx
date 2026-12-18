@@ -77,7 +77,7 @@ export default function Home({ user }: { user: string }) {
           </Link>
         )}
       </p>
-      <div className="grid grid-cols-[2fr_3fr] gap-3">
+      <div className="grid grid-cols-[minmax(max-content,2fr)_minmax(max-content,3fr)] gap-3">
         <ButtonLink href="/app/add" kind="outline">
           Add money
         </ButtonLink>

@@ -65,6 +65,12 @@ pnpm install
 pnpm dev
 ```
 
+### Wallet
+
+Use the Freighter browser extension (now called Varial) on **Test Net**, with test XLM from [Friendbot](https://friendbot.stellar.org).
+
+On testnet the wallet may show a $0 balance and warn "Insufficient funds for fee" even when the account has XLM: version 5.54.0 asks a balance service that reports funded testnet accounts as empty. Press **Got it** and confirm as usual; the transaction goes through.
+
 ## Deployed contracts (testnet)
 
 | Contract | Address |
