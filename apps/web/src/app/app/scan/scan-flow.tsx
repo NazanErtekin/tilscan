@@ -120,8 +120,8 @@ export default function ScanFlow({ user }: { user: string }) {
         onBack={backToScan}
         onRefresh={() => requestQuote(step.qr, step.amount)}
         onConfirm={() => {
-          // TODO: withdraw from the vault (spend) and pay Gaian's order, then show Paying
-          // and Receipt. Waiting on the USDC decision (vault holds Blend USDC, Gaian wants
+          // TODO: withdraw from the vault (spend) and pay Gaian's order, showing Paying,
+          // Receipt and PaymentFailed (payment-screens.tsx). Waiting on the USDC decision (vault holds Blend USDC, Gaian wants
           // Circle USDC), so stop here instead of pretending to pay.
           setStep({ kind: "submitted", quote: step.quote });
         }}
