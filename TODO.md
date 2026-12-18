@@ -27,7 +27,7 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 
 ## Ödeme (Gaian)
 
-- [ ] Gaian self-serve onboarding, API anahtarı al — **Büşra** · 17 Ara
+- [x] Gaian self-serve onboarding, API anahtarı al — **Büşra** · 17 Ara
 - [ ] API ile kullanıcı oluştur, KYC'yi başlat — **Büşra** · 17 Ara
 - [ ] Sandbox VietQR koduyla fiyat teklifi al — **Büşra** · 17 Ara
 - [ ] Gaian'ın hangi ağı (testnet/mainnet) ve hangi USDC'yi kabul ettiğini öğren ⇄ kasa USDC'si — **Büşra** · 17 Ara
@@ -44,7 +44,7 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 
 ## UI (Next.js)
 
-- [ ] Freighter cüzdan bağlantısı — **Büşra** · 17 Ara
+- [x] Freighter cüzdan bağlantısı — **Büşra** · 17 Ara
 - [ ] Ana ekran: bakiye, kazanılan faiz, yerel para karşılığı — **Büşra** · 18 Ara
 - [ ] QR okutma + "QR yapıştır" alanı, 120 sn geri sayımlı onay ekranı — **Büşra** · 18 Ara
 - [ ] Kurallar ekranı: günlük limit, kasada kalacak en az tutar, hızlı ödeme aç/kapa — **Büşra** · 18 Ara
