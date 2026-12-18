@@ -46,7 +46,7 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 
 - [ ] Freighter cüzdan bağlantısı — **Büşra** · 17 Ara
 - [ ] Ana ekran: bakiye, kazanılan faiz, yerel para karşılığı — **Büşra** · 18 Ara
-- [ ] QR okutma + "QR yapıştır" alanı, 120 sn geri sayımlı onay ekranı — **Büşra** · 18 Ara
+- [x] QR okutma + "QR yapıştır" alanı, 120 sn geri sayımlı onay ekranı — **Büşra** · 18 Ara
 - [ ] Kurallar ekranı: günlük limit, kasada kalacak en az tutar, hızlı ödeme aç/kapa — **Büşra** · 18 Ara
 - [ ] Harcama geçmişi (kontrat olaylarından, teklif koduyla) — **Büşra** · 19 Ara
 - [ ] Hata ve "tekrar yatır" ekranları — **Büşra** · 19 Ara
