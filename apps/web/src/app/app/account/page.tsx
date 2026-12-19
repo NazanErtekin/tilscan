@@ -19,7 +19,7 @@ function ThemePicker() {
     <fieldset className="border-t border-line py-5">
       <legend className="sr-only">Look</legend>
       <p className="mb-1 text-[19px] font-semibold">Look</p>
-      <p className="mb-3 text-[16px] text-white/75">Auto turns on Christmas from 1 to 25 December.</p>
+      <p className="mb-3 text-[16px] text-white/75">Auto turns on Christmas from 1 December to 1 January.</p>
       <div className="grid grid-cols-3 gap-2">
         {THEMES.map((t) => (
           <label

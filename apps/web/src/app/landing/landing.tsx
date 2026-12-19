@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import { formatLocal, formatUsd } from "@/lib/money";
-import { daysUntilChristmas, type Theme } from "@/lib/theme";
+import { daysUntilChristmas, daysUntilNewYear, isNewYearSeason, type Theme } from "@/lib/theme";
 import { Digits } from "../app/ui";
 import { Brand } from "../brand";
 import { useTheme } from "../use-theme";
@@ -27,7 +27,7 @@ type Product = { name: string; noun: string; local: number; currency: string; ce
 
 const PRODUCTS: Record<Theme, Product[]> = {
   christmas: [
-    { name: "Christmas cake", noun: "cake", local: 65000, currency: "VND", cents: 250, Art: CakeArt },
+    { name: "Holiday cake", noun: "cake", local: 65000, currency: "VND", cents: 250, Art: CakeArt },
     { name: "Star lantern", noun: "lantern", local: 580, currency: "PHP", cents: 1000, Art: LanternArt },
     { name: "Panettone", noun: "panettone", local: 27, currency: "BRL", cents: 500, Art: PanettoneArt },
     { name: "Hot chocolate", noun: "hot chocolate", local: 7.4, currency: "PEN", cents: 200, Art: ChocolateArt },
@@ -42,6 +42,7 @@ const PRODUCTS: Record<Theme, Product[]> = {
 
 const COPY = {
   christmas: { title: ["Still earning on", "Christmas morning"], pick: "Pick a gift and light the tree" },
+  newYear: { title: ["Still earning", "into the new year"], pick: "Pick a gift and light the tree" },
   plain: { title: ["Your dollars", "earn till you scan"], pick: "Pick something to buy" },
 };
 
@@ -51,6 +52,9 @@ const READING_MS = 900;
 // Sped up so the growth is visible; the note under the products says so.
 const TICK_MS = 100;
 const EARNED_PER_TICK = 0.0002;
+
+const countdown = (days: number, event: string, greeting: string) =>
+  days === 0 ? greeting : `${days} ${days === 1 ? "day" : "days"} until ${event}`;
 
 /** Adds `count` random bulbs to the ones already lit. */
 function lightMore(lit: number[], count: number) {
@@ -104,7 +108,8 @@ const WIDTH = "mx-auto w-full max-w-[1200px] px-5 lg:px-10";
 function Page({ theme }: { theme: Theme }) {
   const christmas = theme === "christmas";
   const products = PRODUCTS[theme];
-  const copy = COPY[theme];
+  const newYear = christmas && isNewYearSeason();
+  const copy = COPY[newYear ? "newYear" : theme];
 
   const [paid, setPaid] = useState<boolean[]>(() => products.map(() => false));
   const [lit, setLit] = useState<number[]>([]); // bulbs on the tree
@@ -152,7 +157,6 @@ function Page({ theme }: { theme: Theme }) {
     setRound((r) => r + 1);
   }
 
-  const days = christmas ? daysUntilChristmas() : 0;
   const focus = "focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-pine";
 
   return (
@@ -161,7 +165,7 @@ function Page({ theme }: { theme: Theme }) {
         <Brand className="text-[28px] tracking-[-0.02em]" />
         {christmas && (
           <span className="text-right text-[17px] text-muted">
-            {days === 0 ? "Merry Christmas" : `${days} ${days === 1 ? "day" : "days"} until Christmas`}
+            {newYear ? countdown(daysUntilNewYear(), "New Year", "Happy New Year") : countdown(daysUntilChristmas(), "Christmas", "Merry Christmas")}
           </span>
         )}
       </header>
