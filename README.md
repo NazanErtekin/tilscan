@@ -23,9 +23,9 @@ Built for the Stellar **Build Your Bridge** hackathon, track *Stellar Payments w
 
 ![The Tilscan landing page: "Still earning on Christmas morning", a live savings balance and a lit Christmas tree](docs/images/landing.png)
 
-| Sign in with Google or email | Savings keep earning | Next to the market rate | The shop is paid | Read from Stellar |
+| Sign in with Google, email or Freighter | Savings keep earning | Next to the market rate | The shop is paid | Read from Stellar |
 |---|---|---|---|---|
-| ![Welcome screen with the button "Continue with Google or email"](docs/images/signin.png) | ![Home screen with the savings balance and the interest rate](docs/images/home.png) | ![Confirm screen: PADARIA SOL gets 10 reais, with Gaian's rate and the market rate from Reflector](docs/images/confirm.png) | ![Receipt: Paid. Merry Christmas!](docs/images/receipt.png) | ![Activity: payments to shops in Brazil and Vietnam](docs/images/activity.png) |
+| ![Welcome screen with the buttons "Continue with Google or email" and "Connect Freighter"](docs/images/signin.png) | ![Home screen with the savings balance and the interest rate](docs/images/home.png) | ![Confirm screen: PADARIA SOL gets 10 reais, with Gaian's rate and the market rate from Reflector](docs/images/confirm.png) | ![Receipt: Paid. Merry Christmas!](docs/images/receipt.png) | ![Activity: payments to shops in Brazil and Vietnam](docs/images/activity.png) |
 
 The receipt and the activity list show two payments from savings that Gaian's sandbox completed. On Stellar testnet: [65,000 ₫ to a shop in Vietnam](https://stellar.expert/explorer/testnet/tx/814c42d26d9360a0f3ec2adb332b1047a823b971fabf5f97fa89e642d218780c) and [R$ 27 to a shop in Brazil](https://stellar.expert/explorer/testnet/tx/8a54d609a09a324077ac1a9a8b5ea23172a2ca0a025a5785b54f7d073be529a2). The shops are made up. Fast pay works with the sandbox too: [this R$ 27 payment](https://stellar.expert/explorer/testnet/tx/585a0f8a4ae276c737c671c4eebe7e4b3348af4d011925bb4ff9cbf7c28e8e4f) needed one approval.
 
@@ -129,7 +129,7 @@ Use the same browser when you come back. The wallet key stays in the browser you
 
 ### With Freighter
 
-Use a desktop browser with the [Freighter](https://www.freighter.app/) extension. Switch it to **Test Net**, get free test XLM from [Stellar Lab](https://lab.stellar.org/account/fund), choose **Connect Freighter** and continue from step 3.
+Use a desktop browser with the [Freighter](https://www.freighter.app/) extension. Switch it to **Test Net**, get free test XLM from [Stellar Lab](https://lab.stellar.org/account/fund), choose **Connect Freighter** and continue from step 3. The button only appears when the extension is installed.
 
 Freighter is now called Varial in some versions. On testnet it may show a $0 balance and warn "Insufficient funds for fee" even when the account has XLM. Not everyone sees this: for some users the wallet reads balances from a newer service that reports funded testnet accounts as empty. Press **Got it** and confirm as usual.
 
