@@ -17,13 +17,23 @@ Built for the Stellar **Build Your Bridge** hackathon, track *Stellar Payments w
 
 | Savings keep earning | Price held for 2 minutes | The shop is paid | Read from Stellar |
 |---|---|---|---|
-| ![Home screen with the savings balance](docs/images/home.png) | ![Confirm screen: 2.72 dollars, the shop gets 65,000 dong](docs/images/confirm.png) | ![Receipt: Paid. Merry Christmas!](docs/images/receipt.png) | ![Activity: payments to shops in Brazil and Vietnam](docs/images/activity.png) |
+| ![Home screen with the savings balance and the interest rate](docs/images/home.png) | ![Confirm screen: 2.72 dollars, the shop gets 65,000 dong](docs/images/confirm.png) | ![Receipt: Paid. Merry Christmas!](docs/images/receipt.png) | ![Activity: payments to shops in Brazil and Vietnam](docs/images/activity.png) |
 
 These screens show two payments from savings that Gaian's sandbox completed. The payments on Stellar testnet: [65,000 ₫ to a shop in Vietnam](https://stellar.expert/explorer/testnet/tx/814c42d26d9360a0f3ec2adb332b1047a823b971fabf5f97fa89e642d218780c) and [R$ 27 to a shop in Brazil](https://stellar.expert/explorer/testnet/tx/8a54d609a09a324077ac1a9a8b5ea23172a2ca0a025a5785b54f7d073be529a2). The shops are made up. Fast pay works with the sandbox too: [this R$ 27 payment](https://stellar.expert/explorer/testnet/tx/585a0f8a4ae276c737c671c4eebe7e4b3348af4d011925bb4ff9cbf7c28e8e4f) needed one approval.
 
 ## The problem
 
 Earning interest and spending day to day are still separate steps. Wallets that offer interest make you withdraw before you can spend. Products that join the two usually need a card, and that doesn't help where shops take a local QR code instead.
+
+## What makes it different
+
+Some wallets pay interest. Others can pay a local QR code. Tilscan does both from one balance, with limits that a contract enforces.
+
+- **You pay straight from savings.** There is no separate spending balance to top up. Your money earns until you pay, and only what the payment needs is taken out.
+- **No cashing out first.** You don't have to sell USDC on an exchange, move money to a bank or carry a card. The USDC goes from savings through your own wallet to Gaian, which pays the shop.
+- **Nothing changes for the shop.** It keeps the QR code it already has and receives local money. It needs no app, no wallet and no crypto.
+- **Your limits are on chain.** A Soroban contract checks your daily limit and the amount that always stays in savings. Our server can't get around them.
+- **You stay in control.** The vault shares are in your wallet, and money the contract takes out of savings can only go to you.
 
 ## How a payment works
 
