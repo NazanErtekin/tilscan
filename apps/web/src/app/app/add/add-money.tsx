@@ -13,7 +13,9 @@ import { BackBar, Button, Screen, Spacer } from "../ui";
 const UNIT = BigInt(10_000_000); // 1 USDC in stroops
 const CENT = UNIT / BigInt(100);
 const STEP = BigInt(10) * UNIT;
-const TEST_AMOUNT = BigInt(50) * UNIT; // design: "Add $50 of test USDC"
+// Small on purpose: the testnet pool is shallow, so every purchase raises the price for the next person.
+const TEST_DOLLARS = 10;
+const TEST_AMOUNT = BigInt(TEST_DOLLARS) * UNIT;
 const FORM_ID = "add-form";
 
 const message = (e: unknown) => (e instanceof ContractError ? e.message : "Something went wrong. Try again.");
@@ -162,7 +164,7 @@ export default function AddMoney({ user }: { user: string }) {
             No test USDC? This buys some with free test XLM from your wallet. Freighter asks twice.
           </p>
           <Button kind={hasMoney ? "outline" : "gold"} onClick={() => void addTestMoney()} disabled={busy !== null}>
-            {busy === "buy" ? "1 of 2: buying USDC…" : busy === "add-bought" ? "2 of 2: adding to savings…" : "Add $50 of test USDC"}
+            {busy === "buy" ? "1 of 2: buying USDC…" : busy === "add-bought" ? "2 of 2: adding to savings…" : `Add $${TEST_DOLLARS} of test USDC`}
           </Button>
         </div>
       )}
