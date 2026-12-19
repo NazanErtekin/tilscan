@@ -1,4 +1,9 @@
-# Tilscan
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.png">
+    <img src="docs/images/logo-light.png" alt="Tilscan" height="56">
+  </picture>
+</h1>
 
 **Your dollars earn interest until the moment you pay a shop's QR code.**
 
