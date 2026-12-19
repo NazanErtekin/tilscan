@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
   getAddress,
   getNetwork,
@@ -10,6 +10,7 @@ import {
   signTransaction,
 } from "@stellar/freighter-api";
 import { ContractError, NETWORK_PASSPHRASE, type Signer } from "@/lib/soroban";
+import { getCavosState } from "./cavos-store";
 
 export type WalletState =
   | { status: "loading" }
@@ -48,8 +49,43 @@ function watchWallet(onChange: (wallet: { address: string; network: string } | n
   };
 }
 
+// Freighter has no way for a site to disconnect itself, so signing out is remembered here.
+const SIGNED_OUT_KEY = "tilscan-freighter-signed-out";
+const SIGNED_OUT_CHANGE = "tilscan-freighter-change";
+let signedOutNow = false; // for private mode, where nothing can be saved
+
+function readSignedOut() {
+  try {
+    return localStorage.getItem(SIGNED_OUT_KEY) === "1";
+  } catch {
+    return signedOutNow;
+  }
+}
+
+/** Signs out of Freighter in Tilscan, or back in. Freighter itself stays as it is. */
+export function setFreighterSignedOut(signedOut: boolean) {
+  signedOutNow = signedOut;
+  try {
+    if (signedOut) localStorage.setItem(SIGNED_OUT_KEY, "1");
+    else localStorage.removeItem(SIGNED_OUT_KEY);
+  } catch {
+    // Private mode: it lasts until the page is closed.
+  }
+  window.dispatchEvent(new Event(SIGNED_OUT_CHANGE));
+}
+
+function subscribeSignedOut(onChange: () => void) {
+  window.addEventListener(SIGNED_OUT_CHANGE, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(SIGNED_OUT_CHANGE, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
 /** Freighter connection for pages that need the user's address and signature. */
 export function useWallet() {
+  const signedOut = useSyncExternalStore(subscribeSignedOut, readSignedOut, () => false);
   const [state, setState] = useState<WalletState>({ status: "loading" });
   const [connectError, setConnectError] = useState<string | null>(null);
 
@@ -100,17 +136,21 @@ export function useWallet() {
       const net = await getNetwork();
       if (net.error) return setConnectError("Could not read the network from Freighter.");
       setState({ status: "connected", address: access.address, network: net.network });
+      setFreighterSignedOut(false);
     } catch {
       setConnectError("Could not talk to Freighter. Reload the page and try again.");
     }
   }, []);
 
-  return { state, connect, connectError };
+  const shown: WalletState = signedOut && state.status === "connected" ? { status: "disconnected" } : state;
+  return { state: shown, connect, connectError };
 }
 
-/** Signs with Freighter for this exact address; a rejection becomes a readable error. */
-export function freighterSigner(address: string): Signer {
+/** Signs with the wallet that owns this exact address; a rejection becomes a readable error. */
+export function walletSigner(address: string): Signer {
   return async (txXdr) => {
+    const cavos = getCavosState();
+    if (cavos.status === "ready" && cavos.address === address) return cavos.sign(txXdr);
     const res = await signTransaction(txXdr, { networkPassphrase: NETWORK_PASSPHRASE, address });
     if (res.error) throw new ContractError("The transaction was not signed in Freighter.");
     return res.signedTxXdr;

@@ -2,8 +2,10 @@
 
 import type { ReactNode } from "react";
 import { Brand } from "../brand";
+import { CAVOS_APP_ID, useCavosState } from "../cavos-store";
 import { useWallet } from "../use-wallet";
 import { QrStand } from "./art";
+import { CavosButton } from "./cavos-button";
 import { Button, Screen, Spacer } from "./ui";
 
 // Phone browsers can't run the Freighter extension. An iPad says it is a Mac, but has a touch screen.
@@ -11,13 +13,25 @@ const onPhone = () =>
   /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 /**
- * Shows the Welcome screen until Freighter is connected on testnet, then renders the
+ * Shows the Welcome screen until a wallet (Cavos, or Freighter on testnet) is connected, then renders the
  * page for that address. Keyed by address: switching accounts remounts the page.
  */
 export default function WalletGate({ children }: { children: (address: string) => ReactNode }) {
   const { state, connect, connectError } = useWallet();
+  const cavos = useCavosState();
 
-  if (state.status === "loading") return <Screen>{null}</Screen>;
+  if (cavos.status === "ready") {
+    return <div key={cavos.address} className="contents">{children(cavos.address)}</div>;
+  }
+  if (cavos.status === "preparing") {
+    return (
+      <Screen>
+        <Brand dark className="text-[26px] text-gold" />
+        <p className="mt-8 text-[18px] text-white/85">Opening your testnet account…</p>
+      </Screen>
+    );
+  }
+  if (state.status === "loading" || cavos.status === "loading") return <Screen>{null}</Screen>;
   if (state.status === "connected" && state.network === "TESTNET") {
     return <div key={state.address} className="contents">{children(state.address)}</div>;
   }
@@ -32,7 +46,8 @@ export default function WalletGate({ children }: { children: (address: string) =
       </p>
       <Spacer />
       <div className="mt-8 flex flex-col gap-3">
-        {state.status === "missing" && onPhone() ? (
+        {CAVOS_APP_ID && <CavosButton label="Continue with Google or email" />}
+        {state.status === "missing" && CAVOS_APP_ID ? null : state.status === "missing" && onPhone() ? (
           <p className="rounded-[14px] bg-deep p-4 text-[17px]">
             Tilscan needs the Freighter browser extension. Open this page on a computer to try it.
           </p>
@@ -46,12 +61,9 @@ export default function WalletGate({ children }: { children: (address: string) =
         ) : state.status === "connected" ? (
           <p className="rounded-[14px] bg-deep p-4 text-[17px]">Switch Freighter to Testnet to use Tilscan.</p>
         ) : (
-          <>
-            <p className="text-[16px] text-white/70">
-              On testnet, Freighter may warn &ldquo;Insufficient funds for fee&rdquo;. Press Got it and confirm as usual.
-            </p>
-            <Button onClick={connect}>Connect Freighter</Button>
-          </>
+          <Button kind={CAVOS_APP_ID ? "outline" : "gold"} onClick={connect}>
+            Connect Freighter
+          </Button>
         )}
         {connectError && <p className="text-[16px] text-gold">{connectError}</p>}
       </div>

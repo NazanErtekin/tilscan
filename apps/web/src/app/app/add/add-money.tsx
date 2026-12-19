@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { formatStroopsDown } from "@/lib/money";
 import { buyTestUsdc, ContractError, depositToVault, getWalletUsdc } from "@/lib/soroban";
 import { fromStroops } from "@/lib/usdc";
-import { freighterSigner } from "../../use-wallet";
+import { walletSigner } from "../../use-wallet";
 import { AmountField, readAmount } from "../amount-field";
 import { CopyAddress } from "../copy-address";
 import { Notice } from "../scan/payment-screens";
+import { FreighterNote } from "../freighter-note";
 import { BackBar, Button, Screen, Spacer } from "../ui";
 
 const UNIT = BigInt(10_000_000); // 1 USDC in stroops
@@ -63,7 +64,7 @@ export default function AddMoney({ user }: { user: string }) {
     setError(null);
     setBusy("add");
     try {
-      await depositToVault(user, amount, freighterSigner(user));
+      await depositToVault(user, amount, walletSigner(user));
       setAdded(amount);
     } catch (e) {
       setError(message(e));
@@ -78,7 +79,7 @@ export default function AddMoney({ user }: { user: string }) {
     setBusy("buy");
     let bought = false;
     try {
-      const sign = freighterSigner(user);
+      const sign = walletSigner(user);
       await buyTestUsdc(user, TEST_AMOUNT, sign);
       bought = true;
       setBusy("add-bought");
@@ -126,7 +127,7 @@ export default function AddMoney({ user }: { user: string }) {
             disabled={busy !== null}
           />
           <Button type="submit" disabled={busy !== null || amount === null}>
-            {busy === "add" ? "Confirm in Freighter…" : amount === null ? "Add to savings" : `Add ${formatStroopsDown(amount)} to savings`}
+            {busy === "add" ? "Confirm in your wallet…" : amount === null ? "Add to savings" : `Add ${formatStroopsDown(amount)} to savings`}
           </Button>
         </form>
       )}
@@ -158,10 +159,11 @@ export default function AddMoney({ user }: { user: string }) {
       )}
 
       <Spacer />
+      {busy !== null && busy !== "check" && <FreighterNote className="mt-6 text-gold" />}
       {wallet !== null && (
         <div className="mt-8">
           <p className="mb-3 text-[16px] leading-normal text-white/75">
-            No test USDC? This buys some with free test XLM from your wallet. Freighter asks twice.
+            No test USDC? This buys some with free test XLM from your wallet. It asks you twice.
           </p>
           <Button kind={hasMoney ? "outline" : "gold"} onClick={() => void addTestMoney()} disabled={busy !== null}>
             {busy === "buy" ? "1 of 2: buying USDC…" : busy === "add-bought" ? "2 of 2: adding to savings…" : `Add $${TEST_DOLLARS} of test USDC`}

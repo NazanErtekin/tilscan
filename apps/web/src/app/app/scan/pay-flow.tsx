@@ -17,7 +17,7 @@ import {
   spend,
 } from "@/lib/soroban";
 import { fromStroops, toStroops } from "@/lib/usdc";
-import { freighterSigner } from "../../use-wallet";
+import { walletSigner } from "../../use-wallet";
 import { Notice, Paying, PaymentFailed, Receipt } from "./payment-screens";
 import { fetchQuote } from "./quote-client";
 
@@ -125,7 +125,7 @@ export default function PayFlow({ user, qr, amount, quote: firstQuote, onLeave }
   /** `inWallet`: what an earlier try already took out of savings, so it is not taken twice. */
   const pay = useCallback(
     async (q: Quote, inWallet: bigint | null) => {
-      const sign = freighterSigner(user);
+      const sign = walletSigner(user);
       let withdrawn = inWallet;
       let sent: Sent | null = null;
       try {
@@ -211,7 +211,7 @@ export default function PayFlow({ user, qr, amount, quote: firstQuote, onLeave }
   async function putBack(failed: Extract<View, { kind: "failed" }>) {
     setView({ ...failed, busy: "return", error: null });
     try {
-      await depositToVault(user, failed.withdrawn, freighterSigner(user));
+      await depositToVault(user, failed.withdrawn, walletSigner(user));
       setView({ kind: "returned" });
     } catch (e) {
       const text = isUncertain(e)
