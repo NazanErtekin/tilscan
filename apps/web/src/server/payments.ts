@@ -7,6 +7,7 @@ import { assetText, GAIAN_ASSET, type Order } from "@/lib/payment";
 import {
   ContractError,
   getSavingsValue,
+  HORIZON_URL,
   NETWORK_PASSPHRASE,
   QUOTE_ALREADY_USED,
   SAVINGS_ASSET,
@@ -15,8 +16,6 @@ import {
 } from "@/lib/soroban";
 import { fromStroops, toStroops } from "@/lib/usdc";
 import { GaianError, type GaianOrder } from "./gaian";
-
-const HORIZON_URL = "https://horizon-testnet.stellar.org";
 
 /** The request is wrong or too late. Nothing was moved. */
 export class PaymentError extends Error {}

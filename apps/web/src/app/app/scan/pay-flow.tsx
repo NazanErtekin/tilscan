@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type ApiError, buildPaymentTx, type OrderResponse, type SubmitResponse } from "@/lib/payment";
+import { saveReceipt } from "@/lib/activity";
 import type { Quote } from "@/lib/quote";
 import {
   allowUsdc,
@@ -180,6 +181,11 @@ export default function PayFlow({ user, qr, amount, quote: firstQuote, onLeave }
     }, 0);
     return () => clearTimeout(t);
   }, [pay, firstQuote]);
+
+  // The shop's name and price are not on chain, so keep them for the Activity screen.
+  useEffect(() => {
+    if (view.kind === "receipt") saveReceipt(view.txHash, quote);
+  }, [view, quote]);
 
   // Closing the page halfway would leave the money in the wallet with no way back on screen.
   const underWay = view.kind === "paying";

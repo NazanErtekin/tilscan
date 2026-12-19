@@ -64,6 +64,9 @@ export default function Home({ user }: { user: string }) {
       <BrandBar right={account} />
       <p className="text-[18px] font-medium">Your savings, earning now</p>
       <Digits text={usd(data.savings, 4)} className="text-[56px] leading-tight font-semibold text-gold" />
+      <Link href="/app/activity" className="mt-1 self-start text-[17px] underline underline-offset-4">
+        See activity
+      </Link>
 
       {theme === "christmas" && <Tree className="mx-auto mt-6 w-full max-w-[240px]" />}
       <Spacer />

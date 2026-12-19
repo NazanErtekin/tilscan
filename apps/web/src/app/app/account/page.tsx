@@ -58,6 +58,9 @@ export default function AccountPage() {
           <Link href="/app/limits" className="flex items-center justify-between border-t border-line py-5 text-[19px] font-semibold">
             Limits <span aria-hidden="true">›</span>
           </Link>
+          <Link href="/app/activity" className="flex items-center justify-between border-t border-line py-5 text-[19px] font-semibold">
+            Activity <span aria-hidden="true">›</span>
+          </Link>
           <Link href="/app/add" className="flex items-center justify-between border-t border-line py-5 text-[19px] font-semibold">
             Add money <span aria-hidden="true">›</span>
           </Link>
