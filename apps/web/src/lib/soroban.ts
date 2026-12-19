@@ -17,6 +17,7 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
+import { supplyRate, type Reserve } from "./rate";
 import { fromStroops, MAX_USDC, toStroops } from "./usdc";
 
 export const NETWORK_PASSPHRASE = Networks.TESTNET;
@@ -419,6 +420,19 @@ export async function setFastPay(user: string, shares: bigint, days: number, sig
   const expiration = shares === ZERO ? latest : latest + days * LEDGERS_PER_DAY;
   await invoke(user, VAULT_ID, "approve", [addr(user), addr(SPENDING_RULES_ID), i128(shares), u32(expiration)], sign);
   return expiration;
+}
+
+// The Blend testnet pool our vault's strategy lends in. Change it together with the vault.
+const BLEND_POOL_ID = "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF";
+
+/** Yearly interest savings earn right now, as a fraction (0.05 is 5%). It changes all the time. */
+export async function getSavingsRate(user: string): Promise<number> {
+  const usdc = SAVINGS_ASSET.contractId(NETWORK_PASSPHRASE);
+  const [reserve, config] = await Promise.all([
+    read(BLEND_POOL_ID, "get_reserve", [addr(usdc)], user),
+    read(BLEND_POOL_ID, "get_config", [], user),
+  ]);
+  return supplyRate(reserve as Reserve, (config as { bstop_rate: number }).bstop_rate);
 }
 
 /** USDC value of the user's vault shares (7 decimals). 0 when they hold none. */
