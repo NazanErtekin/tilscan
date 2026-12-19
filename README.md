@@ -117,7 +117,7 @@ Even a stolen relayer key could only move up to your daily limit, and only into 
 
 ## Try it
 
-You need a browser and a Google account or an email address. There is nothing to install.
+You need a browser, on a phone or a computer, and a Google account or an email address. There is nothing to install.
 
 1. Open [tilscan.vercel.app/app](https://tilscan.vercel.app/app).
 2. Choose **Continue with Google or email** and sign in. Your testnet account opens with free test XLM.
@@ -163,12 +163,12 @@ stellar contract build
 - **One vault manager.** A single key manages our vault, which is fine for a demo but not for real money.
 - **A test rate.** The rate you pay comes from Gaian's sandbox, not from a live market. In the screenshot above it is R$ 5.35 per dollar, while the market rate is R$ 5.67. The total also includes the fees in Gaian's quote, about $0.10 of the $1.98. The app charges exactly what Gaian quotes and adds nothing on top. We show the market rate so you can see the difference.
 - **One browser per wallet.** A wallet opened with Google or email works only in the browser where it was created. Opening it on a second device needs a recovery step, such as a passkey, which we haven't added yet.
-- **Best on a computer for now.** The screens are sized for a phone, but we tested payments on a computer. Freighter's extension doesn't run in phone browsers.
+- **Freighter needs a computer.** Its extension doesn't run in phone browsers. On a phone, sign in with Google or email; we tested signing in and paying that way.
 - **Closing the page** in the middle of a payment can leave the money in your wallet. It is safe, and **Add money** puts it back in savings.
 
 ## What's next
 
-1. **Pay from a phone.** Test signing in and paying on phones, let people open their wallet on a second device, and connect mobile wallets, for example with WalletConnect.
+1. **One wallet on every device.** Let people open the same wallet on their phone and computer, and connect mobile wallets, for example with WalletConnect.
 2. **An identity check for each user.** Add the check after sign-in, so everyone pays under their own name instead of the shared sandbox user.
 3. **Mainnet.** Use one USDC for savings and payments, put the vault behind more than one key, and have the contract audited before real money moves.
 
