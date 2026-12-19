@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Brand } from "../brand";
 import { useWallet } from "../use-wallet";
 import { QrStand } from "./art";
 import { Button, Screen, Spacer } from "./ui";
@@ -19,7 +20,7 @@ export default function WalletGate({ children }: { children: (address: string) =
 
   return (
     <Screen>
-      <span className="text-[26px] font-semibold text-gold">Tilscan</span>
+      <Brand dark className="text-[26px] text-gold" />
       <QrStand className="mx-auto mt-8 w-full max-w-[320px]" />
       <h1 className="mt-8 text-[40px] leading-[1.05] font-semibold">Your dollars earn till you scan</h1>
       <p className="mt-4 text-[18px] leading-normal text-white/85">

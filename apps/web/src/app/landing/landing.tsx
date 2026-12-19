@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType }
 import { formatLocal, formatUsd } from "@/lib/money";
 import { daysUntilChristmas, type Theme } from "@/lib/theme";
 import { Digits } from "../app/ui";
+import { Brand } from "../brand";
 import { useTheme } from "../use-theme";
 import {
   BULB_COUNT,
@@ -156,10 +157,10 @@ function Page({ theme }: { theme: Theme }) {
 
   return (
     <>
-      <header className={`${WIDTH} flex items-center justify-between pt-7`}>
-        <span className="text-[28px] font-semibold tracking-[-0.02em]">Tilscan</span>
+      <header className={`${WIDTH} flex items-center justify-between gap-4 pt-7`}>
+        <Brand className="text-[28px] tracking-[-0.02em]" />
         {christmas && (
-          <span className="text-[17px] text-muted">
+          <span className="text-right text-[17px] text-muted">
             {days === 0 ? "Merry Christmas" : `${days} ${days === 1 ? "day" : "days"} until Christmas`}
           </span>
         )}

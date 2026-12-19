@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { Brand } from "../brand";
 
 type Tone = "pine" | "deep" | "gold" | "snow";
 
@@ -47,11 +48,11 @@ export function BackBar({ href, onBack, title }: { href?: string; onBack?: () =>
   );
 }
 
-/** "Tilscan ... Account" header of the home screen. */
+/** "Logo Tilscan ... Account" header of the home screen. */
 export function BrandBar({ right }: { right?: ReactNode }) {
   return (
     <header className="mb-8 flex items-center justify-between">
-      <span className="text-[26px] font-semibold text-gold">Tilscan</span>
+      <Brand dark className="text-[26px] text-gold" />
       {right}
     </header>
   );
