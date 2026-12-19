@@ -5,13 +5,18 @@
   </picture>
 </h1>
 
+[![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-0F5132)](#deployed-contracts-testnet)
+[![Soroban contract in Rust](https://img.shields.io/badge/Soroban-Rust-B7410E)](contracts/spending-rules/src/lib.rs)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-black)](apps/web)
+[![MIT License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
+
 **Your dollars earn interest until the moment you pay a shop's QR code.**
 
 Tilscan keeps your USDC in a savings vault on Stellar. When you scan a shop's everyday QR code, such as VietQR or PIX, it takes out only what the payment needs, and Gaian pays the shop in local money. The shop needs nothing new and never touches crypto.
 
 **[Watch the demo video](https://youtu.be/DacKiKfZTuQ)** (2 minutes) · **[Open the live demo](https://tilscan.vercel.app)**
 
-Built for the Stellar **Build Your Bridge** hackathon, track *Stellar Payments with Fystack & Gaian*. Everything runs on Stellar testnet and the Gaian sandbox, so no real money moves.
+Built for the Stellar **Build Your Bridge** hackathon, track *Stellar Payments with Fystack & Gaian*, by members of [GTU Blockchain](https://github.com/GTU-Blockchain). Everything runs on Stellar testnet and the Gaian sandbox, so no real money moves.
 
 ![The Tilscan landing page: "Still earning on Christmas morning", a live savings balance and a lit Christmas tree](docs/images/landing.png)
 
@@ -131,8 +136,14 @@ stellar contract build
 - **Two kinds of test USDC.** Blend lends its own test USDC, while Gaian takes Circle's. The payment converts between them in a testnet pool whose rate is unrealistic, so most of the withdrawn USDC stays in your wallet after paying. With one USDC, as on mainnet, this conversion isn't needed.
 - **One identity.** Gaian requires an identity check. The demo uses one approved sandbox user for everyone, and the app has no sign-up yet.
 - **One vault manager.** A single key manages our vault, which is fine for a demo but not for real money.
-- **Computer only for now.** The screens are sized for a phone, but the app signs through the Freighter browser extension, which phone browsers can't run. Connecting mobile wallets, for example with WalletConnect, is the next step.
+- **Computer only for now.** The screens are sized for a phone, but the app signs through the Freighter browser extension, which phone browsers can't run.
 - **Closing the page** in the middle of a payment can leave the money in your wallet. It is safe, and **Add money** puts it back in savings.
+
+## What's next
+
+1. **Pay from a phone.** Connect mobile wallets, for example with WalletConnect, so you can scan and pay at the counter.
+2. **An identity check for each user.** Add a sign-up, so everyone pays under their own name instead of the shared sandbox user.
+3. **Mainnet.** Use one USDC for savings and payments, put the vault behind more than one key, and have the contract audited before real money moves.
 
 ## Deployed contracts (testnet)
 
@@ -151,11 +162,6 @@ apps/web/src/lib/           Stellar, QR and money code shared by browser and ser
 apps/web/src/server/        Gaian client, order checks and the relayer (server only)
 ```
 
-## Team
-
-- [Büşra Uflaz](https://github.com/busrauflaz)
-- [Nazan Ertekin](https://github.com/NazanErtekin)
-
 ## License
 
-[MIT](LICENSE)
+Tilscan is open source under the [MIT License](LICENSE). You can use, change and share the code, as long as you keep the copyright notice.
