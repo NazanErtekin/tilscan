@@ -31,6 +31,10 @@ These screens show two payments from savings that Gaian's sandbox completed. The
 
 Earning interest and spending day to day are still separate steps. Wallets that offer interest make you withdraw before you can spend. Products that join the two usually need a card, and that doesn't help where shops take a local QR code instead.
 
+## The solution
+
+Tilscan turns savings into something you can spend directly. Your USDC stays in a DeFindex vault and earns interest. When you scan a shop's QR code, a Soroban contract checks your limits and takes out only what the payment needs. Gaian then pays the shop in local money, and the rest keeps earning.
+
 ## What makes it different
 
 Some wallets pay interest. Others can pay a local QR code. Tilscan does both from one balance, with limits that a contract enforces.
