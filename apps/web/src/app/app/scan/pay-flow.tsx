@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type ApiError, buildPaymentTx, type OrderResponse, type SubmitResponse } from "@/lib/payment";
 import { saveReceipt } from "@/lib/activity";
 import type { Quote } from "@/lib/quote";
@@ -85,6 +85,7 @@ const orNull = <T,>(p: Promise<T>) => p.catch(() => null);
 const SETTLE_MS = 60_000;
 const SETTLE_POLL_MS = 2_000;
 
+/** `onLeave` must be stable: it also runs when the user leaves a finished payment. */
 type Props = { user: string; qr: string; amount?: number; quote: Quote; onLeave: () => void };
 
 /**
@@ -195,6 +196,13 @@ export default function PayFlow({ user, qr, amount, quote: firstQuote, onLeave }
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [underWay]);
+
+  // Leaving the page only hides it. A finished payment makes room for the next scan; one that
+  // is under way, still settling, or has its money in the wallet stays for when they return.
+  const finished = view.kind === "receipt" || view.kind === "stopped" || view.kind === "refused" || view.kind === "returned";
+  useLayoutEffect(() => {
+    if (finished) return onLeave;
+  }, [finished, onLeave]);
 
   async function retry(failed: Extract<View, { kind: "failed" }>) {
     setView({ kind: "paying", step: "shop", needsApproval: false });

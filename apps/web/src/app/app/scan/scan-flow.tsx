@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { parseAmount, ZERO_DECIMAL } from "@/lib/amount";
 import { summarizeEmv, type EmvSummary } from "@/lib/emv";
 import { formatLocal } from "@/lib/money";
@@ -74,12 +74,24 @@ export default function ScanFlow({ user }: { user: string }) {
     [requestQuote],
   );
 
-  const backToScan = () => {
+  const backToScan = useCallback(() => {
     requestSeq.current++;
     setBusy(false);
     setError(null);
     setStep({ kind: "scan" });
-  };
+  }, []);
+
+  // Next.js hides a page instead of removing it, so coming back would show the old code.
+  // Start over, but never drop a payment: PayFlow decides when that one is finished.
+  useLayoutEffect(
+    () => () => {
+      requestSeq.current++;
+      setBusy(false);
+      setError(null);
+      setStep((s) => (s.kind === "pay" ? s : { kind: "scan" }));
+    },
+    [],
+  );
 
   if (step.kind === "confirm") {
     return (

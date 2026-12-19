@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { formatStroopsDown } from "@/lib/money";
 import {
   allowUsdc,
@@ -33,6 +33,16 @@ export default function TakeOut({ user }: { user: string }) {
   const [busy, setBusy] = useState<null | "allow" | "take">(null);
   const [error, setError] = useState<string | null>(null);
   const [taken, setTaken] = useState<bigint | null>(null);
+
+  // Leaving only hides the page, so clear the result or it would still be here next time.
+  useLayoutEffect(
+    () => () => {
+      setTaken(null);
+      setTyped(null);
+      setError(null);
+    },
+    [],
+  );
 
   if (taken !== null) {
     return <Notice title="Back in your wallet" text={`${formatStroopsDown(taken)} left savings and is in your wallet.`} />;
