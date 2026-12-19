@@ -70,7 +70,7 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 
 ## Zaman kalırsa
 
-- [ ] Ana ekranda faiz oranı (kasadan hesaplanacak) — **Nazan**
+- [x] Ana ekranda faiz oranı (Blend havuzundan hesaplanıyor) — **Nazan**
 - [ ] Reflector'dan bakiyenin yerel para karşılığı (testnet'te sadece ARS, BRL, MXN) — **Büşra**
 - [ ] Fystack (Gaian çalışmazsa öncelikli B planı) — **Nazan**
 - [ ] Bonus için ikinci ekosistem aracı (Cavos? Gaian G hesabı istiyor, uyumlu mu kontrol et) — **Büşra**

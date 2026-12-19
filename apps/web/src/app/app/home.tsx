@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { formatStroopsDown } from "@/lib/money";
+import { getSavingsRate } from "@/lib/soroban";
 import { useTheme } from "../use-theme";
 import { QrStand, Tree } from "./art";
 import { ButtonLink, BrandBar, Digits, Screen, Spacer } from "./ui";
@@ -10,12 +12,28 @@ import { useAccount } from "./use-account";
 const ZERO = BigInt(0);
 const usd = (v: bigint, decimals = 2) => formatStroopsDown(v, decimals);
 
-// Design: "Home" and "Home, no money yet". The balance shows 4 decimals so it can tick
-// once the vault's interest rate is wired in (DeFindex); until then it is the live
-// on-chain value, refreshed on every visit.
+/** Yearly rate as a fraction; null while it loads and when it can't be read. */
+function useSavingsRate(user: string) {
+  const [rate, setRate] = useState<number | null>(null);
+  useEffect(() => {
+    let active = true;
+    getSavingsRate(user).then(
+      (r) => active && setRate(r),
+      () => {}, // the home screen works without it
+    );
+    return () => {
+      active = false;
+    };
+  }, [user]);
+  return rate;
+}
+
+// Design: "Home" and "Home, no money yet". The balance is the live on-chain value with
+// 4 decimals, refreshed on every visit.
 export default function Home({ user }: { user: string }) {
   const theme = useTheme();
   const { data, error, reload } = useAccount(user);
+  const rate = useSavingsRate(user);
   const account = (
     <Link href="/app/account" className="text-[17px] font-medium">
       Account
@@ -64,6 +82,11 @@ export default function Home({ user }: { user: string }) {
       <BrandBar right={account} />
       <p className="text-[18px] font-medium">Your savings, earning now</p>
       <Digits text={usd(data.savings, 4)} className="text-[56px] leading-tight font-semibold text-gold" />
+      {rate !== null && (
+        <p className="text-[17px] text-white/85">
+          About <span className="font-semibold text-white">{(rate * 100).toFixed(1)}% interest</span> a year, on testnet
+        </p>
+      )}
       <Link href="/app/activity" className="mt-1 self-start text-[17px] underline underline-offset-4">
         See activity
       </Link>
