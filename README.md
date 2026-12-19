@@ -1,76 +1,122 @@
 # Tilscan
 
-**Your dollars earn yield until the moment you pay a local QR code.**
+**Your dollars earn interest until the moment you pay a shop's QR code.**
 
-Tilscan is a USDC account on Stellar. The balance sits in a DeFindex vault (Blend underneath) and earns interest. When you scan a merchant's everyday QR code (VietQR, PIX, QR Ph), the app redeems exactly what you need from the vault and pays the merchant in local currency through Gaian. The merchant never touches crypto, and you never move money out of savings by hand.
+Tilscan keeps your USDC in a savings vault on Stellar. When you scan a shop's everyday QR code, such as VietQR or PIX, it takes out only what the payment needs, and Gaian pays the shop in local money. The shop needs nothing new and never touches crypto.
 
-Built for the Stellar **Build Your Bridge** hackathon, track *Stellar Payments with Fystack & Gaian*.
+**[Open the live demo](https://tilscan.vercel.app)**
 
-> Status: work in progress (hackathon week, December 2026).
+Built for the Stellar **Build Your Bridge** hackathon, track *Stellar Payments with Fystack & Gaian*. Everything runs on Stellar testnet and the Gaian sandbox, so no real money moves.
+
+![The Tilscan landing page: "Still earning on Christmas morning", a live savings balance and a lit Christmas tree](docs/images/landing.png)
+
+| Savings keep earning | Price held for 2 minutes | The shop is paid | Read from Stellar |
+|---|---|---|---|
+| ![Home screen with the savings balance](docs/images/home.png) | ![Confirm screen: 2.72 dollars, the shop gets 65,000 dong](docs/images/confirm.png) | ![Receipt: Paid. Merry Christmas!](docs/images/receipt.png) | ![Activity: payments to shops in Brazil and Vietnam](docs/images/activity.png) |
+
+These screens show two payments from savings that Gaian's sandbox completed. The payments on Stellar testnet: [65,000 ₫ to a shop in Vietnam](https://stellar.expert/explorer/testnet/tx/814c42d26d9360a0f3ec2adb332b1047a823b971fabf5f97fa89e642d218780c) and [R$ 27 to a shop in Brazil](https://stellar.expert/explorer/testnet/tx/8a54d609a09a324077ac1a9a8b5ea23172a2ca0a025a5785b54f7d073be529a2). The shops are made up. Fast pay works with the sandbox too: [this R$ 27 payment](https://stellar.expert/explorer/testnet/tx/585a0f8a4ae276c737c671c4eebe7e4b3348af4d011925bb4ff9cbf7c28e8e4f) needed one approval.
 
 ## The problem
 
-Earning yield and spending day to day are still separate steps. Wallets that offer yield make you withdraw before you can spend. The products that join the two (yield-bearing card accounts) require a card, which does not help where people pay by local QR.
+Earning interest and spending day to day are still separate steps. Wallets that offer interest make you withdraw before you can spend. Products that join the two usually need a card, and that doesn't help where shops take a local QR code instead.
 
 ## How a payment works
 
-1. **Scan.** The user scans the merchant's QR. Gaian decodes it and returns a quote valid for 120 seconds (local amount, USDC total with fees, quote id).
-2. **Redeem (Soroban).** Our `spending-rules` contract checks the user's on-chain limits, pulls the needed vault shares, redeems them in the DeFindex vault and sends the USDC to the user's own account. The quote id is logged in a contract event.
-3. **Pay (classic tx).** One path payment, signed by the user, changes the vault's USDC into the USDC Gaian takes and delivers the exact amount to Gaian with the order's memo.
-4. **Settle.** Gaian pays the merchant in local currency. The rest of the balance keeps earning.
+```mermaid
+sequenceDiagram
+    actor U as You
+    participant T as Tilscan
+    participant G as Gaian
+    participant R as spending-rules (Soroban)
+    participant V as DeFindex vault (Blend)
+    participant S as Shop
 
-With fast pay the user signs the payment (step 3) first. The server withdraws from savings only after checking that signature against the Gaian order, then sends the payment. One signature covers both steps, and nobody else can trigger a withdrawal through the app.
+    U->>T: Scan the shop's QR code
+    T->>G: Ask for a price
+    G-->>T: Local amount and USDC total
+    U->>R: Approve the withdrawal
+    R->>V: Redeem only what the payment needs
+    R->>R: Check the daily limit and the minimum that stays
+    R-->>U: USDC arrives in your own wallet
+    U->>G: Approve one path payment with the order's memo
+    G->>S: Pay in local money
+    T-->>U: Receipt
+```
 
-### Spending rules, enforced on chain
+1. **Scan.** Gaian reads the code and returns a price, which the app holds for 2 minutes.
+2. **Take from savings.** Our contract redeems the vault shares, checks your limits and sends the USDC to your own wallet. If a limit is broken, the whole transaction is undone.
+3. **Pay.** One path payment changes the vault's USDC into Circle USDC and delivers the exact amount to Gaian.
+4. **Done.** Gaian pays the shop. The rest of your savings never stopped earning.
 
-Vault shares stay in the user's wallet (self-custody). The user can approve the rules contract once to enable **fast pay**:
+If the payment fails after the withdrawal, the money is in your own wallet. The app offers to try again or to put it back in savings. If the result isn't known yet, it says so instead of letting you pay twice.
 
-| | Fast pay (approve given) | Manual |
+### Limits are enforced on chain
+
+You set a daily limit and an amount that always stays in savings. The `spending-rules` contract checks both on every payment, and the vault shares stay in your wallet.
+
+By default you approve each payment twice: the withdrawal and the payment. With **fast pay**, you allow the contract to use your vault shares once, and then approve each payment once. The app's relayer key does the withdrawal.
+
+| | Standard | Fast pay |
 |---|---|---|
-| Who triggers step 2 | App relayer key | User signature |
-| Signatures per payment | 1 | 2 |
-| Daily USDC limit | Enforced by contract | Enforced by contract |
-| Minimum balance left in vault | Enforced by contract | Enforced by contract |
-| Where redeemed USDC goes | Always the user's own account | Always the user's own account |
+| Approvals per payment | 2 | 1 |
+| Who starts the withdrawal | You | The app's relayer key |
+| Daily limit and minimum balance | Enforced by the contract | Enforced by the contract |
+| Where the withdrawn USDC can go | Only your own wallet | Only your own wallet |
 
-Even if the app server is compromised, it can only move up to the daily limit, and only into the user's own wallet.
+Even a stolen relayer key could only move up to your daily limit, and only into your own wallet.
 
-## Stellar tools used
+## How it uses Stellar
 
-- **Soroban** smart contract (Rust, `soroban-sdk`): spending rules and spend log
-- **DeFindex** vault (with **Blend** strategy): yield on idle USDC
-- **Gaian** API: QR decoding, quotes, local-currency payout to merchants
-- **Freighter** wallet
-- **Fystack**: planned
-- **Circle USDC** on Stellar
+- **Soroban.** The [`spending-rules`](contracts/spending-rules/src/lib.rs) contract, written in Rust, enforces the limits, refuses to use a quote twice and records each withdrawal in an event.
+- **DeFindex and Blend.** Savings sit in our own DeFindex vault, which lends the USDC through Blend to earn interest.
+- **Path payments.** One classic operation converts the USDC and pays Gaian, so you sign once for both.
+- **Vault shares as a token.** Fast pay is a token allowance on the shares, with an expiry date. You can switch it off at any time.
+- **Horizon and Soroban RPC.** Balances, limits and the activity list come straight from the network. There is no database.
+- **Freighter** signs every transaction you approve.
 
-## Repository layout
+**Gaian** reads the QR codes, sets the price and pays the shop. Fystack is not used yet.
 
-```
-contracts/spending-rules/   Soroban contract + unit tests (mock DeFindex vault)
-apps/web/                   Next.js app: UI and server-side route handlers (Gaian, relayer)
-```
+## Try it
 
-## Running locally
+You need a desktop browser with the [Freighter](https://www.freighter.app/) extension.
 
-Requirements: Rust with the `wasm32v1-none` target, [Stellar CLI](https://developers.stellar.org/docs/tools/cli), Node.js 20+, pnpm.
+1. Switch Freighter to **Test Net** and get free test XLM from [Stellar Lab](https://lab.stellar.org/account/fund).
+2. Open [tilscan.vercel.app/app](https://tilscan.vercel.app/app) and connect Freighter.
+3. Choose **Add money**, then **Add $10 of test USDC**. It buys test USDC with your test XLM and puts it in savings.
+4. Open **Account**, then **Limits**, and save your limits. You can turn on fast pay there too.
+5. Choose **Scan to pay**, then **Use this sample code**, and pay.
+
+Freighter is now called Varial in some versions. On testnet, version 5.54.0 may show a $0 balance and warn "Insufficient funds for fee" even when the account has XLM. Press **Got it** and confirm as usual.
+
+## Run it locally
+
+You need Node.js 20.9 or newer and pnpm.
 
 ```bash
-# Contract
-cargo test
-stellar contract build
-
-# Web app
-cp apps/web/.env.example apps/web/.env.local   # fill in keys
+git clone https://github.com/NazanErtekin/tilscan.git
+cd tilscan
 pnpm install
+cp apps/web/.env.example apps/web/.env.local
 pnpm dev
 ```
 
-### Wallet
+The example file already has the testnet addresses. To make payments, add your Gaian sandbox values: `GAIAN_API_KEY`, `GAIAN_API_SECRET`, `GAIAN_BASE_URL` and `GAIAN_TEST_USER_ID`. Without them the app shows test prices and can't pay. Fast pay also needs `RELAYER_SECRET_KEY`, the key of the relayer set in the contract; without it the app asks for two approvals.
 
-Use the Freighter browser extension (now called Varial) on **Test Net**, with test XLM from [Friendbot](https://friendbot.stellar.org).
+### Contract
 
-On testnet the wallet may show a $0 balance and warn "Insufficient funds for fee" even when the account has XLM: version 5.54.0 asks a balance service that reports funded testnet accounts as empty. Press **Got it** and confirm as usual; the transaction goes through.
+You need Rust with the `wasm32v1-none` target and the [Stellar CLI](https://developers.stellar.org/docs/tools/cli).
+
+```bash
+cargo test               # 22 tests, against a mock vault
+stellar contract build
+```
+
+## What is simplified on testnet
+
+- **Two kinds of test USDC.** Blend lends its own test USDC, while Gaian takes Circle's. The payment converts between them in a testnet pool whose rate is unrealistic, so most of the withdrawn USDC stays in your wallet after paying. With one USDC, as on mainnet, this conversion isn't needed.
+- **One identity.** Gaian requires an identity check. The demo uses one approved sandbox user for everyone, and the app has no sign-up yet.
+- **One vault manager.** A single key manages our vault, which is fine for a demo but not for real money.
+- **Closing the page** in the middle of a payment can leave the money in your wallet. It is safe, and **Add money** puts it back in savings.
 
 ## Deployed contracts (testnet)
 
@@ -80,11 +126,20 @@ On testnet the wallet may show a $0 balance and warn "Insufficient funds for fee
 | DeFindex USDC vault | [`CCJ4JN3P43BHLZU7N63C73R3SDOIUG22Q77CXWK4DFM2XR7MAA3DYTZQ`](https://stellar.expert/explorer/testnet/contract/CCJ4JN3P43BHLZU7N63C73R3SDOIUG22Q77CXWK4DFM2XR7MAA3DYTZQ) |
 | Vault asset (Blend test USDC) | [`CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU`](https://stellar.expert/explorer/testnet/contract/CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU) |
 
+## Repository layout
+
+```
+contracts/spending-rules/   Soroban contract and its tests
+apps/web/src/app/           Landing page, app screens and API routes
+apps/web/src/lib/           Stellar, QR and money code shared by browser and server
+apps/web/src/server/        Gaian client, order checks and the relayer (server only)
+```
+
 ## Team
 
-- Nazan Ertekin
-- Büşra
+- [Büşra Uflaz](https://github.com/busrauflaz)
+- [Nazan Ertekin](https://github.com/NazanErtekin)
 
 ## License
 
-MIT
+[MIT](LICENSE)
