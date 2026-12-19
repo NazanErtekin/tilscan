@@ -11,19 +11,19 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 - [ ] Stellar Passport builder profili aç, GitHub'ı bağla (yoksa diskalifiye) — **Büşra** · 17 Ara
 - [ ] Takımı hackathon'a Passport üzerinden kaydet, repoyu Passport'a bağla (takım kaptanı) — **Büşra** · 17 Ara
 - [ ] Mentorlara sor: bir proje hem sponsor track'e hem ana track'e girebilir mi? — **Büşra** · 17 Ara
-- [ ] Gün sonu karar: Gaian testnet'te mi, mainnet'te mi, yoksa B planı mı (Fystack / Abroad)? — **Nazan + Büşra** · 17 Ara
+- [x] Gün sonu karar: Gaian testnet'te mi, mainnet'te mi, yoksa B planı mı (Fystack / Abroad)? — **Nazan + Büşra** · 17 Ara (testnet)
 
 ## Akıllı kontrat (Soroban)
 
 - [x] `spending-rules` kontratı: günlük limit, kasada kalacak en az tutar, hızlı/elle ödeme, harcama kaydı — **Nazan** · 17 Ara
 - [x] Kontratı testnet'e deploy et, adresi README'ye yaz — **Nazan** · 17 Ara
-- [ ] Gerçek kasada `approve` + `spend` akışını bir kez elle dene — **Nazan** · 17 Ara
+- [x] Gerçek kasada `approve` + `spend` akışını bir kez elle dene — **Nazan** · 17 Ara
 
 ## Birikim (DeFindex, Blend)
 
-- [ ] DeFindex API anahtarı al (console.defindex.io) — **Nazan** · 17 Ara
+- [x] DeFindex API anahtarı al (console.defindex.io) — **Nazan** · 17 Ara (gerek kalmadı, kasa kontratı doğrudan çağrılıyor)
 - [x] Sıfırlamadan sonraki güncel testnet USDC kasa adresini bul — **Nazan** · 17 Ara
-- [ ] Kasaya yatır ve çek (API ile), `invest: false` sorununa bak — **Nazan** · 17 Ara
+- [x] Kasaya yatır ve çek (API ile), `invest: false` sorununa bak — **Nazan** · 17 Ara (API yerine kontratla, kendi kasamızda)
 
 ## Ödeme (Gaian)
 
@@ -34,28 +34,29 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 
 ## Backend (Next.js route handlers)
 
-- [ ] DeFindex istemcisi: bakiye, APY, yatırma, çekme (`src/server/defindex.ts`) — **Nazan** · 18 Ara
-- [ ] Teklif tutarından gereken pay sayısını hesapla (yukarı yuvarla) — **Nazan** · 18 Ara
-- [ ] Relayer anahtarıyla `spend` çağrısı ⇄ Gaian teklif akışı — **Nazan** · 18 Ara
-- [ ] Onay (approve) verme ve "yetkiyi yenile" işlemi — **Nazan** · 18 Ara
-- [ ] Ödeme başarısız olursa USDC'yi kasaya geri yatırma — **Nazan** · 18 Ara
+- [x] Kasa istemcisi: bakiye, yatırma, çekme (`src/lib/soroban.ts`) — **Nazan** · 18 Ara
+- [x] Teklif tutarından gereken pay sayısını hesapla (yukarı yuvarla) — **Nazan** · 18 Ara
+- [x] Relayer anahtarıyla `spend` çağrısı ⇄ Gaian teklif akışı — **Nazan** · 18 Ara
+- [x] Onay (approve) verme ve "yetkiyi yenile" işlemi — **Nazan** · 18 Ara
+- [x] Ödeme başarısız olursa USDC'yi kasaya geri yatırma — **Nazan** · 18 Ara
 - [x] Gaian istemcisi: HMAC imzası, QR çözme, teklif, sipariş, durum (`src/server/gaian.ts`) — **Büşra** · 18 Ara
-- [ ] Reflector'dan yerel para kuru (testnet'te sadece ARS, BRL, MXN) — **Büşra** · 18 Ara
 
 ## UI (Next.js)
 
 - [x] Freighter cüzdan bağlantısı — **Büşra** · 17 Ara
-- [ ] Ana ekran: bakiye, kazanılan faiz, yerel para karşılığı — **Büşra** · 18 Ara
+- [x] Ana ekran: bakiye — **Büşra** · 18 Ara
 - [x] QR okutma + "QR yapıştır" alanı, 120 sn geri sayımlı onay ekranı — **Büşra** · 18 Ara
-- [ ] Kurallar ekranı: günlük limit, kasada kalacak en az tutar, hızlı ödeme aç/kapa — **Büşra** · 18 Ara
-- [ ] Harcama geçmişi (kontrat olaylarından, teklif koduyla) — **Büşra** · 19 Ara
-- [ ] Hata ve "tekrar yatır" ekranları — **Büşra** · 19 Ara
+- [x] Kurallar ekranı: günlük limit, kasada kalacak en az tutar, hızlı ödeme aç/kapa — **Büşra** · 18 Ara
+- [x] Harcama geçmişi (Horizon kayıtlarından) — **Büşra** · 19 Ara
+- [x] Para ekleme ve çekme ekranları — **Büşra** · 19 Ara
+- [x] Hata ve "tekrar yatır" ekranları — **Büşra** · 19 Ara
 
 ## Test ve deploy
 
-- [ ] Uçtan uca test: QR → teklif → `spend` → Gaian ödemesi → dekont — **Nazan** · 19 Ara
-- [ ] Hata durumları: teklif süresi doldu, limit aşıldı, trustline yok, XLM yetersiz — **Nazan** · 19 Ara
+- [ ] Uçtan uca test: QR → teklif → `spend` → Gaian ödemesi → dekont — **Nazan** · 19 Ara (gerçek Gaian ile elle ödeme tamam; hızlı ödeme kaldı)
+- [ ] Hata durumları: teklif süresi doldu, limit aşıldı, trustline yok, XLM yetersiz — **Nazan** · 19 Ara (limit aşımı ekranı kaldı)
 - [ ] Uygulamayı Vercel'e deploy et, ortam değişkenleri — **Nazan** · 19 Ara
+- [ ] Canlı sitede gerçek Freighter ve telefon kamerası ile dene — **Nazan** · 19 Ara
 - [ ] Hata düzeltme — **Nazan + Büşra** · 20 Ara
 
 ## Dokümantasyon ve teslim
@@ -69,6 +70,8 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 
 ## Zaman kalırsa
 
+- [ ] Ana ekranda faiz oranı (kasadan hesaplanacak) — **Nazan**
+- [ ] Reflector'dan bakiyenin yerel para karşılığı (testnet'te sadece ARS, BRL, MXN) — **Büşra**
 - [ ] Fystack (Gaian çalışmazsa öncelikli B planı) — **Nazan**
 - [ ] Bonus için ikinci ekosistem aracı (Cavos? Gaian G hesabı istiyor, uyumlu mu kontrol et) — **Büşra**
 - [ ] Base'den Circle CCTP ile bakiye yükleme — **Nazan**

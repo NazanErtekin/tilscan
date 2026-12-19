@@ -40,7 +40,6 @@ Even if the app server is compromised, it can only move up to the daily limit, a
 - **Soroban** smart contract (Rust, `soroban-sdk`): spending rules and spend log
 - **DeFindex** vault (with **Blend** strategy): yield on idle USDC
 - **Gaian** API: QR decoding, quotes, local-currency payout to merchants
-- **Reflector** oracle: local-currency value of the balance
 - **Freighter** wallet
 - **Fystack**: planned
 - **Circle USDC** on Stellar
@@ -49,7 +48,7 @@ Even if the app server is compromised, it can only move up to the daily limit, a
 
 ```
 contracts/spending-rules/   Soroban contract + unit tests (mock DeFindex vault)
-apps/web/                   Next.js app: UI and server-side route handlers (Gaian, DeFindex)
+apps/web/                   Next.js app: UI and server-side route handlers (Gaian, relayer)
 ```
 
 ## Running locally
