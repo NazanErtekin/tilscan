@@ -116,6 +116,7 @@ stellar contract build
 - **Two kinds of test USDC.** Blend lends its own test USDC, while Gaian takes Circle's. The payment converts between them in a testnet pool whose rate is unrealistic, so most of the withdrawn USDC stays in your wallet after paying. With one USDC, as on mainnet, this conversion isn't needed.
 - **One identity.** Gaian requires an identity check. The demo uses one approved sandbox user for everyone, and the app has no sign-up yet.
 - **One vault manager.** A single key manages our vault, which is fine for a demo but not for real money.
+- **Computer only for now.** The screens are sized for a phone, but the app signs through the Freighter browser extension, which phone browsers can't run. Connecting mobile wallets, for example with WalletConnect, is the next step.
 - **Closing the page** in the middle of a payment can leave the money in your wallet. It is safe, and **Add money** puts it back in savings.
 
 ## Deployed contracts (testnet)

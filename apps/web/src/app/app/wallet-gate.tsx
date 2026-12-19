@@ -6,6 +6,10 @@ import { useWallet } from "../use-wallet";
 import { QrStand } from "./art";
 import { Button, Screen, Spacer } from "./ui";
 
+// Phone browsers can't run the Freighter extension. An iPad says it is a Mac, but has a touch screen.
+const onPhone = () =>
+  /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
 /**
  * Shows the Welcome screen until Freighter is connected on testnet, then renders the
  * page for that address. Keyed by address: switching accounts remounts the page.
@@ -28,7 +32,11 @@ export default function WalletGate({ children }: { children: (address: string) =
       </p>
       <Spacer />
       <div className="mt-8 flex flex-col gap-3">
-        {state.status === "missing" ? (
+        {state.status === "missing" && onPhone() ? (
+          <p className="rounded-[14px] bg-deep p-4 text-[17px]">
+            Tilscan needs the Freighter browser extension. Open this page on a computer to try it.
+          </p>
+        ) : state.status === "missing" ? (
           <>
             <p className="text-[17px]">Tilscan uses the Freighter wallet. Install it, then reload this page.</p>
             <a href="https://www.freighter.app/" target="_blank" rel="noreferrer" className="flex h-16 items-center justify-center rounded-[14px] bg-gold text-[20px] font-medium text-pine">
