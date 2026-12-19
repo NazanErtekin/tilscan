@@ -63,7 +63,7 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 
 - [x] README: ekran görüntüleri, mimari diyagram, nasıl çalıştırılır — **Büşra** · 19 Ara
 - [x] README: kontrat adresleri ve kullanılan Stellar araçları güncel mi? — **Nazan** · 20 Ara
-- [ ] 3 dakikalık demo videosu, linki README'nin başına ekle — **Büşra** · 20 Ara
+- [x] 3 dakikalık demo videosu, linki README'nin başına ekle — **Büşra** · 20 Ara
 - [ ] Teslim formu: repo linki, video linki — **Büşra** · 20 Ara
 - [ ] Son kontrol: repo public ve Passport'a bağlı mı — **Nazan + Büşra** · 20 Ara
 - [ ] Türkiye saatiyle 21:00'de teslim — **Nazan + Büşra** · 20 Ara
