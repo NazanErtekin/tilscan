@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 import { formatLocal, formatStroopsDown, formatUsdUp } from "@/lib/money";
 import type { Quote } from "@/lib/quote";
+import { isNewYearSeason } from "@/lib/theme";
 import { useTheme } from "../../use-theme";
 import { Button, ButtonLink, Row, Screen, Spacer } from "../ui";
 
@@ -110,7 +111,7 @@ export function Receipt({ quote, savings, remainingToday, txHash }: ReceiptProps
       <div className="mt-12 mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-pine text-gold">
         <Check size={56} />
       </div>
-      <Title>{theme === "christmas" ? "Paid. Merry Christmas!" : "Paid. Enjoy it!"}</Title>
+      <Title>{theme === "plain" ? "Paid. Enjoy it!" : isNewYearSeason() ? "Paid. Happy New Year!" : "Paid. Merry Christmas!"}</Title>
       <div className="mt-6 border-t-2 border-pine">
         <Row dark label={`${quote.merchantName} got`} value={formatLocal(quote.localAmount, quote.localCurrency)} />
         <Row dark label="You paid" value={formatUsdUp(quote.usdcTotal)} />
