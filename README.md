@@ -4,6 +4,8 @@
 
 Tilscan keeps your USDC in a savings vault on Stellar. When you scan a shop's everyday QR code, such as VietQR or PIX, it takes out only what the payment needs, and Gaian pays the shop in local money. The shop needs nothing new and never touches crypto.
 
+**[Open the live demo](https://tilscan.vercel.app)**
+
 Built for the Stellar **Build Your Bridge** hackathon, track *Stellar Payments with Fystack & Gaian*. Everything runs on Stellar testnet and the Gaian sandbox, so no real money moves.
 
 ![The Tilscan landing page: "Still earning on Christmas morning", a live savings balance and a lit Christmas tree](docs/images/landing.png)
@@ -12,7 +14,7 @@ Built for the Stellar **Build Your Bridge** hackathon, track *Stellar Payments w
 |---|---|---|---|
 | ![Home screen with the savings balance](docs/images/home.png) | ![Confirm screen: 2.72 dollars, the shop gets 65,000 dong](docs/images/confirm.png) | ![Receipt: Paid. Merry Christmas!](docs/images/receipt.png) | ![Activity: payments to shops in Brazil and Vietnam](docs/images/activity.png) |
 
-These screens show two payments from savings that Gaian's sandbox completed. The payments on Stellar testnet: [65,000 ₫ to a shop in Vietnam](https://stellar.expert/explorer/testnet/tx/814c42d26d9360a0f3ec2adb332b1047a823b971fabf5f97fa89e642d218780c) and [R$ 27 to a shop in Brazil](https://stellar.expert/explorer/testnet/tx/8a54d609a09a324077ac1a9a8b5ea23172a2ca0a025a5785b54f7d073be529a2). The shops are made up.
+These screens show two payments from savings that Gaian's sandbox completed. The payments on Stellar testnet: [65,000 ₫ to a shop in Vietnam](https://stellar.expert/explorer/testnet/tx/814c42d26d9360a0f3ec2adb332b1047a823b971fabf5f97fa89e642d218780c) and [R$ 27 to a shop in Brazil](https://stellar.expert/explorer/testnet/tx/8a54d609a09a324077ac1a9a8b5ea23172a2ca0a025a5785b54f7d073be529a2). The shops are made up. Fast pay works with the sandbox too: [this R$ 27 payment](https://stellar.expert/explorer/testnet/tx/585a0f8a4ae276c737c671c4eebe7e4b3348af4d011925bb4ff9cbf7c28e8e4f) needed one approval.
 
 ## The problem
 
@@ -76,7 +78,19 @@ Even a stolen relayer key could only move up to your daily limit, and only into 
 
 ## Try it
 
-You need Node.js 20.9 or newer, pnpm and the [Freighter](https://www.freighter.app/) browser extension.
+You need a desktop browser with the [Freighter](https://www.freighter.app/) extension.
+
+1. Switch Freighter to **Test Net** and get free test XLM from [Stellar Lab](https://lab.stellar.org/account/fund).
+2. Open [tilscan.vercel.app/app](https://tilscan.vercel.app/app) and connect Freighter.
+3. Choose **Add money**, then **Add $10 of test USDC**. It buys test USDC with your test XLM and puts it in savings.
+4. Open **Account**, then **Limits**, and save your limits. You can turn on fast pay there too.
+5. Choose **Scan to pay**, then **Use this sample code**, and pay.
+
+Freighter is now called Varial in some versions. On testnet, version 5.54.0 may show a $0 balance and warn "Insufficient funds for fee" even when the account has XLM. Press **Got it** and confirm as usual.
+
+## Run it locally
+
+You need Node.js 20.9 or newer and pnpm.
 
 ```bash
 git clone https://github.com/NazanErtekin/tilscan.git
@@ -87,14 +101,6 @@ pnpm dev
 ```
 
 The example file already has the testnet addresses. To make payments, add your Gaian sandbox values: `GAIAN_API_KEY`, `GAIAN_API_SECRET`, `GAIAN_BASE_URL` and `GAIAN_TEST_USER_ID`. Without them the app shows test prices and can't pay. Fast pay also needs `RELAYER_SECRET_KEY`, the key of the relayer set in the contract; without it the app asks for two approvals.
-
-1. Switch Freighter to **Test Net** and get free test XLM from [Stellar Lab](https://lab.stellar.org/account/fund).
-2. Open http://localhost:3000/app and connect Freighter.
-3. Choose **Add money**, then **Add $10 of test USDC**. It buys test USDC with your test XLM and puts it in savings.
-4. Open **Account**, then **Limits**, and save your limits.
-5. Choose **Scan to pay**, then **Use this sample code**, and pay. The first payment asks for one more approval, so your wallet can hold USDC.
-
-Freighter is now called Varial in some versions. On testnet, version 5.54.0 may show a $0 balance and warn "Insufficient funds for fee" even when the account has XLM. Press **Got it** and confirm as usual.
 
 ### Contract
 
@@ -110,7 +116,6 @@ stellar contract build
 - **Two kinds of test USDC.** Blend lends its own test USDC, while Gaian takes Circle's. The payment converts between them in a testnet pool whose rate is unrealistic, so most of the withdrawn USDC stays in your wallet after paying. With one USDC, as on mainnet, this conversion isn't needed.
 - **One identity.** Gaian requires an identity check. The demo uses one approved sandbox user for everyone, and the app has no sign-up yet.
 - **One vault manager.** A single key manages our vault, which is fine for a demo but not for real money.
-- **Fast pay** was tested with real testnet transactions and a stand-in for Gaian, not yet with the Gaian sandbox.
 - **Closing the page** in the middle of a payment can leave the money in your wallet. It is safe, and **Add money** puts it back in savings.
 
 ## Deployed contracts (testnet)
