@@ -7,6 +7,8 @@
 
 [![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-0F5132)](#deployed-contracts-testnet)
 [![Soroban contract in Rust](https://img.shields.io/badge/Soroban-Rust-B7410E)](contracts/spending-rules/src/lib.rs)
+[![Sign-in with Cavos](https://img.shields.io/badge/Sign--in-Cavos-6D28D9)](https://cavos.xyz)
+[![Market rate from Reflector](https://img.shields.io/badge/Market_rate-Reflector-0369A1)](https://reflector.network)
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-black)](apps/web)
 [![MIT License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
@@ -75,6 +77,15 @@ sequenceDiagram
 4. **Done.** Gaian pays the shop. The rest of your savings never stopped earning.
 
 If the payment fails after the withdrawal, the money is in your own wallet. The app offers to try again or to put it back in savings. If the result isn't known yet, it says so instead of letting you pay twice.
+
+### Adding money and taking it out
+
+Your USDC can be in two places. In **savings** it earns interest and you can pay shops with it. In your **wallet** it does neither until you add it to savings.
+
+- **Add money** moves USDC from your wallet into savings, with one approval. On testnet, **Add $10 of test USDC** buys the USDC first and then adds it, so it needs two.
+- **Take money out** (under **Account**) moves it back to your wallet, where it stops earning. Your payment limits don't apply, because the money stays yours.
+
+The balance on the home screen is your savings only.
 
 ### Limits are enforced on chain
 
