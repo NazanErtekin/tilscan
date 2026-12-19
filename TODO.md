@@ -32,11 +32,11 @@ Branch: `feat/cavos-login` · Dosyalar: `use-wallet.ts`, `wallet-gate.tsx`
 
 Branch: `feat/reflector-rate` · Dosyalar: yeni `lib/reflector.ts`, `scan/confirm.tsx`
 
-- [ ] Mainnet kontratından kuru oku (sadece okuma, imza gerekmiyor)
-- [ ] Onay ekranına "Gaian'ın kuru piyasadan %X farklı" satırını ekle
-- [ ] VND listede yok: Vietnam kodunda satırı gösterme
-- [ ] Reflector cevap vermezse veya fiyat eskiyse satırı gizle, ödemeyi durdurma
-- [ ] Brezilya ve Vietnam koduyla dene
+- [x] Mainnet kontratından kuru oku (sadece okuma, imza gerekmiyor)
+- [x] Onay ekranına "Gaian'ın kuru piyasadan %X farklı" satırını ekle
+- [x] VND listede yok: Vietnam kodunda satırı gösterme
+- [x] Reflector cevap vermezse veya fiyat eskiyse satırı gizle, ödemeyi durdurma
+- [x] Brezilya ve Vietnam koduyla dene
 
 ## Birlikte kontrol
 
