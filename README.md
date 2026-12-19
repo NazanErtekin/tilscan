@@ -14,7 +14,8 @@
 
 Tilscan keeps your USDC in a savings vault on Stellar. When you scan a shop's everyday QR code, such as VietQR or PIX, it takes out only what the payment needs, and Gaian pays the shop in local money. The shop needs nothing new and never touches crypto.
 
-**[Watch the demo video](https://youtu.be/DacKiKfZTuQ)** (2 minutes) · **[Open the live demo](https://tilscan.vercel.app)**
+- **[Watch the demo video](https://youtu.be/DacKiKfZTuQ)**
+- **[Open the live demo](https://tilscan.vercel.app)**
 
 Built for the Stellar **Build Your Bridge** hackathon, track *Stellar Payments with Fystack & Gaian*, by members of [GTU Blockchain](https://github.com/GTU-Blockchain). Everything runs on Stellar testnet and the Gaian sandbox, so no real money moves.
 
