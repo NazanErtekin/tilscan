@@ -109,7 +109,7 @@ You need a desktop browser with the [Freighter](https://www.freighter.app/) exte
 2. Open [tilscan.vercel.app/app](https://tilscan.vercel.app/app) and connect Freighter.
 3. Choose **Add money**, then **Add $10 of test USDC**. It buys test USDC with your test XLM and puts it in savings.
 4. Open **Account**, then **Limits**, and save your limits. You can turn on fast pay there too.
-5. Choose **Scan to pay**, then the **Vietnam** or **Brazil** sample, and pay. Brazil also shows the market rate from Reflector.
+5. Choose **Scan to pay**, then **Use this sample code**, and pay.
 
 Freighter is now called Varial in some versions. On testnet it may show a $0 balance and warn "Insufficient funds for fee" even when the account has XLM. Not everyone sees this: for some users the wallet reads balances from a newer service that reports funded testnet accounts as empty. Press **Got it** and confirm as usual.
 

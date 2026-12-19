@@ -1,6 +1,7 @@
-// Sample shop codes for the buttons on the scan screen (design: "Alttaki buton demo için").
-// Built like real ones, so they go through the same checks and the same Gaian quote as a
-// scanned code. The shops are made up.
+// Sample shop code for "Use this sample code" on the scan screen (design: "Alttaki buton
+// demo için"). A dynamic PIX code for R$ 27, built like a real one so it goes through the
+// same checks and the same Gaian quote as a scanned code. The shop is made up. It is from
+// Brazil because Reflector lists BRL, so the confirm screen also shows the market rate.
 
 import { crc16 } from "./emv";
 
@@ -11,20 +12,7 @@ function withCrc(body: string): string {
   return payload + crc16(payload);
 }
 
-/** A dynamic VietQR for 65,000 VND. */
-export const VIETNAM_SAMPLE = withCrc(
-  tlv("00", "01") +
-    tlv("01", "12") +
-    tlv("38", tlv("00", "A000000727")) +
-    tlv("53", "704") +
-    tlv("54", "65000") +
-    tlv("58", "VN") +
-    tlv("59", "THE CAKE SHOP") +
-    tlv("60", "HA NOI"),
-);
-
-/** A PIX code for R$ 27. Reflector lists BRL, so this one also shows the market rate. */
-export const BRAZIL_SAMPLE = withCrc(
+export const SAMPLE_QR = withCrc(
   tlv("00", "01") +
     tlv("01", "12") +
     tlv("26", tlv("00", "br.gov.bcb.pix") + tlv("01", "padaria@example.com")) +
