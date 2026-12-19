@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { formatLocal, formatStroopsDown, formatUsd, formatUsdUp } from "@/lib/money";
 import type { Quote } from "@/lib/quote";
+import { compareRates, getMarketRate } from "@/lib/reflector";
 import { fromStroops, toStroops } from "@/lib/usdc";
 import type { AccountData } from "../use-account";
 import { BackBar, Button, ButtonLink, Row, Screen, Spacer } from "../ui";
 
 type Props = {
+  user: string;
   quote: Quote;
   deadline: number; // local epoch ms after which the quote must not be used
   account: AccountData | null; // null while loading: no limit check shown yet
@@ -41,10 +43,28 @@ export function blockReason(total: bigint, account: AccountData | null): { text:
   return null;
 }
 
+/** Market rate for the quote's currency; null while it loads, and when there is none to compare with. */
+function useMarketRate({ localCurrency, mock }: Quote, user: string) {
+  const [rate, setRate] = useState<number | null>(null);
+  useEffect(() => {
+    if (mock) return; // a made-up price has nothing to compare
+    let active = true;
+    getMarketRate(localCurrency, user).then(
+      (r) => active && setRate(r),
+      () => {}, // only information: the payment works without it
+    );
+    return () => {
+      active = false;
+    };
+  }, [localCurrency, mock, user]);
+  return rate;
+}
+
 // Design: "Confirm payment", "Confirm, over a limit", "Confirm, price expired".
 // The parent remounts this per quote (key = quoteId), so the countdown starts fresh.
-export default function Confirm({ quote, deadline, account, accountError, onRetryAccount, error, busy, onConfirm, onRefresh, onBack }: Props) {
+export default function Confirm({ user, quote, deadline, account, accountError, onRetryAccount, error, busy, onConfirm, onRefresh, onBack }: Props) {
   const [left, setLeft] = useState(() => secondsLeft(deadline));
+  const marketRate = useMarketRate(quote, user);
 
   useEffect(() => {
     const id = setInterval(() => setLeft(secondsLeft(deadline)), 250);
@@ -76,6 +96,9 @@ export default function Confirm({ quote, deadline, account, accountError, onRetr
       <div className="mt-5 border-t-2 border-pine">
         {quote.rate !== undefined && (
           <Row dark label="Rate" value={`$1 = ${formatLocal(Math.round(quote.rate * 100) / 100, quote.localCurrency)}`} />
+        )}
+        {quote.rate !== undefined && marketRate !== null && (
+          <Row dark label="Against market (Reflector)" value={compareRates(quote.rate, marketRate)} />
         )}
         <Row dark label="Price held for" value={expired ? "Expired" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`} />
         <Row dark label="Exact amount" value={`${quote.usdcTotalExact} USDC`} />

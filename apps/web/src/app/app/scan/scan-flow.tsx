@@ -85,6 +85,7 @@ export default function ScanFlow({ user }: { user: string }) {
     return (
       <Confirm
         key={step.quote.quoteId}
+        user={user}
         quote={step.quote}
         deadline={step.deadline}
         account={account}
