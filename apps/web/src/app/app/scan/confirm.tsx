@@ -106,7 +106,7 @@ export default function Confirm({ user, quote, deadline, account, accountError, 
         {account && account.savings >= total && <Row dark label="Keeps earning" value={usdDown(account.savings - total)} />}
       </div>
       {quote.rate !== undefined && marketRate !== null && (
-        <p className="mt-2 text-[16px]">Market rate from Reflector, a price service on Stellar.</p>
+        <p className="mt-2 text-[16px]">Market rate is the general exchange rate right now, from Reflector on Stellar.</p>
       )}
 
       {block && !expired && <p className="mt-5 rounded-[14px] bg-pine p-4 text-[17px] text-white">{block.text}</p>}
