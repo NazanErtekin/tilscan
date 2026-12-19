@@ -5,7 +5,7 @@ import { parseAmount, ZERO_DECIMAL } from "@/lib/amount";
 import { summarizeEmv, type EmvSummary } from "@/lib/emv";
 import { formatLocal } from "@/lib/money";
 import { QUOTE_TTL_SECONDS, type Quote } from "@/lib/quote";
-import { SAMPLE_QR } from "@/lib/sample-qr";
+import { BRAZIL_SAMPLE, VIETNAM_SAMPLE } from "@/lib/sample-qr";
 import { useAccount } from "../use-account";
 import { BackBar, Button, Screen, Spacer } from "../ui";
 import Confirm from "./confirm";
@@ -179,9 +179,15 @@ export default function ScanFlow({ user }: { user: string }) {
       {busy && <p className="mt-4 text-center text-[18px]">Getting the price…</p>}
       {error && <p className="mt-4 text-center text-[17px] text-gold">{error}</p>}
       <Spacer />
-      <Button kind="white" className="mt-6" disabled={busy} onClick={() => onScanned(SAMPLE_QR)}>
-        Use this sample code
-      </Button>
+      <p className="mt-6 mb-3 text-center text-[17px]">No code with you? Try a sample.</p>
+      <div className="grid grid-cols-2 gap-3">
+        <Button kind="white" disabled={busy} onClick={() => onScanned(VIETNAM_SAMPLE)}>
+          Vietnam
+        </Button>
+        <Button kind="white" disabled={busy} onClick={() => onScanned(BRAZIL_SAMPLE)}>
+          Brazil
+        </Button>
+      </div>
     </Screen>
   );
 }
