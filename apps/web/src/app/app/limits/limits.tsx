@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ContractError, getFastPayAllowance, getSavingsValue, getShareBalance, setFastPay, setRules } from "@/lib/soroban";
 import { formatStroopsDown } from "@/lib/money";
 import { fromStroops } from "@/lib/usdc";
@@ -28,6 +28,8 @@ export default function Limits({ user }: { user: string }) {
   const { data, error, reload } = useAccount(user);
   // Kept here because the editor remounts after a save and would lose its message.
   const [savedOnce, setSavedOnce] = useState(false);
+  // Leaving only hides the page, so clear old messages here and in the editor.
+  useLayoutEffect(() => () => setSavedOnce(false), []);
 
   if (!data) {
     return (
@@ -87,6 +89,14 @@ function Editor({ user, data, reload, justSaved, onSaved }: {
     };
   }, [loadFast]);
 
+  useLayoutEffect(
+    () => () => {
+      setNotice(null);
+      setFormError(null);
+    },
+    [],
+  );
+
   const daily = readAmount(dailyText, DAILY_MIN, DAILY_MAX).value;
   const keep = readAmount(keepText, ZERO, KEEP_MAX).value;
   const valid = daily !== null && keep !== null;
@@ -110,9 +120,9 @@ function Editor({ user, data, reload, justSaved, onSaved }: {
         setFormError("Saved, but the latest numbers could not load. Reload the page to see them.");
       }
     } catch (e) {
-      if (mounted.current) setFormError(message(e));
+      setFormError(message(e));
     } finally {
-      if (mounted.current) setBusy(null);
+      setBusy(null); // also while hidden, or the buttons would stay off
     }
   }
 
@@ -133,9 +143,9 @@ function Editor({ user, data, reload, justSaved, onSaved }: {
       setNotice(turnOn ? `Fast pay is on for ${FAST_PAY_DAYS} days.` : "Fast pay is off.");
       await loadFast();
     } catch (e) {
-      if (mounted.current) setFormError(message(e));
+      setFormError(message(e));
     } finally {
-      if (mounted.current) setBusy(null);
+      setBusy(null); // also while hidden, or the buttons would stay off
     }
   }
 

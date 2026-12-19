@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { formatStroopsDown } from "@/lib/money";
 import { buyTestUsdc, ContractError, depositToVault, getWalletUsdc } from "@/lib/soroban";
 import { fromStroops } from "@/lib/usdc";
@@ -48,6 +48,15 @@ export default function AddMoney({ user }: { user: string }) {
     const t = setTimeout(() => void load(), 0);
     return () => clearTimeout(t);
   }, [load]);
+
+  // Leaving only hides the page, so clear the result or it would still be here next time.
+  useLayoutEffect(
+    () => () => {
+      setAdded(null);
+      setError(null);
+    },
+    [],
+  );
 
   async function checkAgain() {
     setError(null);
