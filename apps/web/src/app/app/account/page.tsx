@@ -58,6 +58,12 @@ export default function AccountPage() {
           <Link href="/app/limits" className="flex items-center justify-between border-t border-line py-5 text-[19px] font-semibold">
             Limits <span aria-hidden="true">›</span>
           </Link>
+          <Link href="/app/add" className="flex items-center justify-between border-t border-line py-5 text-[19px] font-semibold">
+            Add money <span aria-hidden="true">›</span>
+          </Link>
+          <Link href="/app/take-out" className="flex items-center justify-between border-t border-line py-5 text-[19px] font-semibold">
+            Take money out <span aria-hidden="true">›</span>
+          </Link>
           <ThemePicker />
           <p className="border-t border-line pt-5 text-[16px] text-white/75">
             To switch or disconnect the wallet, use Freighter. Tilscan follows the account it shows.

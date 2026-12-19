@@ -1,7 +1,7 @@
 "use client";
 
 // Design: "Paying", "Receipt" and "Payment failed", plus plain notices for the other ways
-// a payment can end. Display only: pay-flow.tsx does the work and passes in what happened.
+// a payment can end (Notice is also the success screen of Add and Take out). Display only: pay-flow.tsx does the work and passes in what happened.
 
 import type { ReactNode } from "react";
 import { formatLocal, formatStroopsDown, formatUsdUp } from "@/lib/money";
@@ -90,7 +90,7 @@ export function Paying({ quote, step, needsApproval, preparing = false }: Paying
         />
       </ol>
       <Spacer />
-      <p className="mt-8 text-[17px]">This usually takes 10 to 15 seconds.</p>
+      <p className="mt-8 text-[17px]">This usually takes less than a minute.</p>
     </Screen>
   );
 }

@@ -17,6 +17,7 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
+import { fromStroops, MAX_USDC, toStroops } from "./usdc";
 
 export const NETWORK_PASSPHRASE = Networks.TESTNET;
 export const RPC_URL = process.env.NEXT_PUBLIC_SOROBAN_RPC_URL || "https://soroban-testnet.stellar.org";
@@ -297,6 +298,69 @@ export async function canHoldUsdc(user: string): Promise<boolean> {
   }
 }
 
+/** USDC in the wallet, not in savings. 0 also when the wallet can't hold it yet. */
+export async function getWalletUsdc(user: string): Promise<bigint> {
+  try {
+    return BigInt((await server().getTrustline(user, SAVINGS_ASSET)).balance);
+  } catch {
+    await loadAccount(user); // throws a readable error if the account or network is the problem
+    return ZERO;
+  }
+}
+
+const HORIZON_URL = "https://horizon-testnet.stellar.org";
+
+/** Testnet only: buys `usdc` of the vault's test USDC with the wallet's free test XLM. */
+export async function buyTestUsdc(user: string, usdc: bigint, sign: Signer): Promise<void> {
+  const [account, canHold] = await Promise.all([loadAccount(user), canHoldUsdc(user)]);
+  const query = new URLSearchParams({
+    source_assets: "native",
+    destination_asset_type: "credit_alphanum4",
+    destination_asset_code: SAVINGS_ASSET.getCode(),
+    destination_asset_issuer: SAVINGS_ASSET.getIssuer()!,
+    destination_amount: fromStroops(usdc),
+  });
+  type Hop = { asset_type: string; asset_code?: string; asset_issuer?: string };
+  let offers: { source_amount: string; path: Hop[] }[];
+  let xlm: bigint;
+  try {
+    const get = async (path: string) => {
+      const res = await fetch(HORIZON_URL + path, { signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) throw new Error(String(res.status));
+      return res.json();
+    };
+    const [paths, wallet] = await Promise.all([get(`/paths/strict-receive?${query}`), get(`/accounts/${user}`)]);
+    offers = paths._embedded.records;
+    const native = (wallet.balances as { asset_type: string; balance: string }[]).find((b) => b.asset_type === "native");
+    xlm = toStroops(native?.balance ?? "0") ?? ZERO;
+  } catch {
+    throw new ContractError("Could not reach the Stellar network. Try again in a moment.");
+  }
+  const cost = (o: { source_amount: string }) => toStroops(o.source_amount) ?? MAX_USDC;
+  const best = offers.reduce<(typeof offers)[number] | null>((a, b) => (a && cost(a) <= cost(b) ? a : b), null);
+  if (!best) throw new ContractError("No test USDC is on sale right now. Try again later.");
+  // Room for the price to move by 5% before the transaction lands.
+  const sendMax = (cost(best) * BigInt(105)) / BigInt(100);
+  // Leave a few XLM for the account's reserve and fees.
+  const needed = sendMax + BigInt(5) * BigInt(10_000_000);
+  if (xlm < needed) {
+    throw new ContractError(`This needs about ${Number(needed / BigInt(10_000_000)) + 1} test XLM. Get some for free in Freighter or at friendbot.stellar.org.`);
+  }
+  const tx = new TransactionBuilder(account, { fee: CLASSIC_FEE, networkPassphrase: NETWORK_PASSPHRASE });
+  if (!canHold) tx.addOperation(Operation.changeTrust({ asset: SAVINGS_ASSET }));
+  tx.addOperation(
+    Operation.pathPaymentStrictReceive({
+      sendAsset: Asset.native(),
+      sendMax: fromStroops(sendMax),
+      destination: user,
+      destAsset: SAVINGS_ASSET,
+      destAmount: fromStroops(usdc),
+      path: best.path.map((h) => (h.asset_type === "native" ? Asset.native() : new Asset(h.asset_code!, h.asset_issuer))),
+    }),
+  );
+  await signAndSend(tx.setTimeout(TX_SECONDS).build(), sign);
+}
+
 export async function allowUsdc(user: string, sign: Signer): Promise<void> {
   const tx = new TransactionBuilder(await loadAccount(user), { fee: CLASSIC_FEE, networkPassphrase: NETWORK_PASSPHRASE })
     .addOperation(Operation.changeTrust({ asset: SAVINGS_ASSET }))
@@ -314,6 +378,17 @@ export async function depositToVault(user: string, usdc: bigint, sign: Signer): 
   const amounts = nativeToScVal([usdc], { type: "i128" });
   const invest = nativeToScVal(true, { type: "bool" });
   await invoke(user, VAULT_ID, "deposit", [amounts, amounts, addr(user), invest], sign);
+}
+
+/**
+ * Takes USDC out of the vault into the user's wallet, signed by the user. Spending limits
+ * don't apply: they guard payments, and this stays in the user's hands. Returns what arrived.
+ */
+export async function withdrawFromVault(user: string, shares: bigint, atLeast: bigint, sign: Signer): Promise<bigint> {
+  requireIds();
+  const min = nativeToScVal([atLeast], { type: "i128" });
+  const out = (await invoke(user, VAULT_ID, "withdraw", [i128(shares), min, addr(user)], sign)) as bigint[];
+  return BigInt(out[0]);
 }
 
 // ---- vault share token (fast pay) ----
