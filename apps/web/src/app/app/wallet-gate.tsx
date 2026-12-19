@@ -38,7 +38,12 @@ export default function WalletGate({ children }: { children: (address: string) =
         ) : state.status === "connected" ? (
           <p className="rounded-[14px] bg-deep p-4 text-[17px]">Switch Freighter to Testnet to use Tilscan.</p>
         ) : (
-          <Button onClick={connect}>Connect Freighter</Button>
+          <>
+            <p className="text-[16px] text-white/70">
+              On testnet, Freighter may warn &ldquo;Insufficient funds for fee&rdquo;. Press Got it and confirm as usual.
+            </p>
+            <Button onClick={connect}>Connect Freighter</Button>
+          </>
         )}
         {connectError && <p className="text-[16px] text-gold">{connectError}</p>}
       </div>
