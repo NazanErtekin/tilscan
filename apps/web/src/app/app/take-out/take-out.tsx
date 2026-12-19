@@ -11,9 +11,10 @@ import {
   withdrawFromVault,
 } from "@/lib/soroban";
 import { fromStroops } from "@/lib/usdc";
-import { freighterSigner } from "../../use-wallet";
+import { walletSigner } from "../../use-wallet";
 import { AmountField, readAmount } from "../amount-field";
 import { Notice } from "../scan/payment-screens";
+import { FreighterNote } from "../freighter-note";
 import { BackBar, Button, ButtonLink, Row, Screen, Spacer } from "../ui";
 import { useAccount } from "../use-account";
 
@@ -25,7 +26,7 @@ const FORM_ID = "take-out-form";
 const message = (e: unknown) => (e instanceof ContractError ? e.message : "Something went wrong. Try again.");
 
 // Design: "Take money out". The design also sends to another address; here the money goes
-// to the user's own wallet, where Freighter can send it on.
+// to the user's own wallet, where they can send it on.
 export default function TakeOut({ user }: { user: string }) {
   const { data, error: loadError, reload } = useAccount(user);
   const [typed, setTyped] = useState<string | null>(null); // null until the user changes the amount
@@ -34,7 +35,7 @@ export default function TakeOut({ user }: { user: string }) {
   const [taken, setTaken] = useState<bigint | null>(null);
 
   if (taken !== null) {
-    return <Notice title="Back in your wallet" text={`${formatStroopsDown(taken)} left savings and is in your Freighter wallet.`} />;
+    return <Notice title="Back in your wallet" text={`${formatStroopsDown(taken)} left savings and is in your wallet.`} />;
   }
 
   const savings = data?.savings ?? null;
@@ -68,7 +69,7 @@ export default function TakeOut({ user }: { user: string }) {
   async function take() {
     if (amount === null || savings === null || busy !== null) return;
     setError(null);
-    const sign = freighterSigner(user);
+    const sign = walletSigner(user);
     try {
       if (!(await canHoldUsdc(user))) {
         setBusy("allow");
@@ -111,7 +112,7 @@ export default function TakeOut({ user }: { user: string }) {
             setTyped(t);
             setError(null);
           }}
-          help="It goes to your Freighter wallet and stops earning."
+          help="It goes to your wallet and stops earning."
           disabled={busy !== null}
         />
         <button
@@ -136,11 +137,12 @@ export default function TakeOut({ user }: { user: string }) {
           </p>
         )}
         <Spacer />
+        {busy !== null && <FreighterNote className="mt-6 text-gold" />}
         <Button type="submit" className="mt-8" disabled={busy !== null || amount === null}>
           {busy === "allow"
             ? "1 of 2: let your wallet hold USDC…"
             : busy === "take"
-              ? "Confirm in Freighter…"
+              ? "Confirm in your wallet…"
               : amount === null
                 ? "Take out"
                 : `Take out ${formatStroopsDown(amount)}`}

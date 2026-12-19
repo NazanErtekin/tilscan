@@ -1,2 +1,6 @@
 packages:
   - "apps/*"
+# Optional speed-ups of a WebSocket library that @cavos/kit pulls in. The app doesn't need them.
+allowBuilds:
+  bufferutil: false
+  utf-8-validate: false

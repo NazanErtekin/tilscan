@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ContractError, getFastPayAllowance, getSavingsValue, getShareBalance, setFastPay, setRules } from "@/lib/soroban";
 import { formatStroopsDown } from "@/lib/money";
 import { fromStroops } from "@/lib/usdc";
-import { freighterSigner } from "../../use-wallet";
+import { walletSigner } from "../../use-wallet";
 import { AmountField, readAmount } from "../amount-field";
 import { useAccount, type AccountData } from "../use-account";
+import { FreighterNote } from "../freighter-note";
 import { BackBar, Button, Screen, Spacer } from "../ui";
 
 const UNIT = BigInt(10_000_000); // 1 USDC in stroops
@@ -99,7 +100,7 @@ function Editor({ user, data, reload, justSaved, onSaved }: {
     setBusy("save");
     try {
       const rules = { dailyLimit: daily, minVaultBalance: keep };
-      await setRules(user, rules, freighterSigner(user));
+      await setRules(user, rules, walletSigner(user));
       if (!mounted.current) return;
       setSaved(rules);
       setNotice("Limits saved.");
@@ -125,7 +126,7 @@ function Editor({ user, data, reload, justSaved, onSaved }: {
       // Read the shares now: money may have been added or spent since the page loaded.
       const shares = turnOn ? await getShareBalance(user) : ZERO;
       if (turnOn && shares === ZERO) throw new ContractError("Add money to savings first.");
-      await setFastPay(user, shares, FAST_PAY_DAYS, freighterSigner(user));
+      await setFastPay(user, shares, FAST_PAY_DAYS, walletSigner(user));
       if (!mounted.current) return;
       // Show the new state now; loadFast replaces it with the chain's view if it can.
       setFast({ ...fast, shares: turnOn ? shares : fast.shares, allowance: shares });
@@ -202,7 +203,7 @@ function Editor({ user, data, reload, justSaved, onSaved }: {
         <div className="flex shrink-0 flex-col gap-2">
           {fastOn && (
             <button type="button" onClick={() => void changeFastPay(true)} disabled={busy !== null} className={fastButton}>
-              {busy === "on" ? "Confirm in Freighter…" : "Renew"}
+              {busy === "on" ? "Confirm in your wallet…" : "Renew"}
             </button>
           )}
           <button
@@ -211,7 +212,7 @@ function Editor({ user, data, reload, justSaved, onSaved }: {
             disabled={busy !== null || fastBlocked}
             className={fastButton}
           >
-            {busy === (fastOn ? "off" : "on") ? "Confirm in Freighter…" : fastOn ? "Turn off" : "Turn on"}
+            {busy === (fastOn ? "off" : "on") ? "Confirm in your wallet…" : fastOn ? "Turn off" : "Turn on"}
           </button>
         </div>
       </section>
@@ -227,8 +228,9 @@ function Editor({ user, data, reload, justSaved, onSaved }: {
           void save();
         }}
       />
+      {busy !== null && <FreighterNote className="mt-6 text-gold" />}
       <Button type="submit" form={FORM_ID} className="mt-8" disabled={busy !== null || !valid}>
-        {busy === "save" ? "Confirm in Freighter…" : "Save limits"}
+        {busy === "save" ? "Confirm in your wallet…" : "Save limits"}
       </Button>
     </Screen>
   );

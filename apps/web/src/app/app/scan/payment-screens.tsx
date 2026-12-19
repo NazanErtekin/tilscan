@@ -8,6 +8,7 @@ import { formatLocal, formatStroopsDown, formatUsdUp } from "@/lib/money";
 import type { Quote } from "@/lib/quote";
 import { isNewYearSeason } from "@/lib/theme";
 import { useTheme } from "../../use-theme";
+import { FreighterNote } from "../freighter-note";
 import { Button, ButtonLink, Row, Screen, Spacer } from "../ui";
 
 // Move focus to the new screen's title, so screen readers announce the result.
@@ -66,13 +67,13 @@ function Step({ state, title, hint }: { state: StepState; title: string; hint: s
 type PayingProps = {
   quote: Quote;
   step: "savings" | "shop"; // taking the money out of savings, then paying the shop
-  needsApproval: boolean; // Freighter is open and waiting for the user
+  needsApproval: boolean; // the wallet is open and waiting for the user
   preparing?: boolean; // first payment only: the wallet must allow USDC before it can receive any
 };
 
 /** No back button on purpose: leaving halfway could strand the money in the wallet. */
 export function Paying({ quote, step, needsApproval, preparing = false }: PayingProps) {
-  const approve = "Approve this in Freighter";
+  const approve = "Approve this in your wallet";
   return (
     <Screen tone="gold">
       <div className="mt-14">
@@ -82,7 +83,7 @@ export function Paying({ quote, step, needsApproval, preparing = false }: Paying
         <Step
           state={step === "savings" ? "active" : "done"}
           title={`Taking ${formatUsdUp(quote.usdcTotal)} from savings`}
-          hint={step === "savings" && needsApproval ? (preparing ? "First, let your wallet hold USDC in Freighter" : approve) : "The rest stays and keeps earning"}
+          hint={step === "savings" && needsApproval ? (preparing ? "First, let your wallet hold USDC" : approve) : "The rest stays and keeps earning"}
         />
         <Step
           state={step === "shop" ? "active" : "waiting"}
@@ -91,6 +92,7 @@ export function Paying({ quote, step, needsApproval, preparing = false }: Paying
         />
       </ol>
       <Spacer />
+      {needsApproval && <FreighterNote className="mt-8" />}
       <p className="mt-8 text-[17px]">This usually takes less than a minute.</p>
     </Screen>
   );

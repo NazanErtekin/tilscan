@@ -1,6 +1,6 @@
 // Thin client for the contracts the browser talks to directly: spending-rules and
 // the DeFindex vault's share token. Reads are simulations (no signature, no fee);
-// writes are built here, signed by the caller (Freighter in the app) and sent.
+// writes are built here, signed by the caller (the user's wallet in the app) and sent.
 
 import {
   Account,
@@ -144,6 +144,24 @@ export async function loadAccount(user: string): Promise<Account> {
         : "Could not reach the Stellar network. Check your connection and try again.",
     );
   }
+}
+
+/** Testnet only: opens the account with free test XLM when it does not exist yet. */
+export async function openTestAccount(user: string): Promise<void> {
+  const exists = async () => {
+    const res = await fetch(`${HORIZON_URL}/accounts/${user}`, { signal: AbortSignal.timeout(10_000) });
+    if (!res.ok && res.status !== 404) throw new Error(String(res.status));
+    return res.ok;
+  };
+  try {
+    if (await exists()) return;
+    const res = await fetch(`https://friendbot.stellar.org/?addr=${user}`, { signal: AbortSignal.timeout(30_000) });
+    // It also answers with an error when the account was opened a moment ago, for example in another tab.
+    if (res.ok || (await exists())) return;
+  } catch {
+    // Reported below.
+  }
+  throw new ContractError("Could not open a testnet account. Try again in a moment.");
 }
 
 /** Transaction hash as hex, the form the network and explorers use. */

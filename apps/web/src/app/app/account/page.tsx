@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { ThemeSetting } from "@/lib/theme";
 import { setThemeSetting, useThemeSetting } from "../../use-theme";
+import { signOutCavos, useCavosState } from "../../cavos-store";
+import { setFreighterSignedOut } from "../../use-wallet";
 import WalletGate from "../wallet-gate";
 import { CopyAddress } from "../copy-address";
-import { BackBar, Screen } from "../ui";
+import { BackBar, Button, Screen } from "../ui";
 
 const THEMES: { value: ThemeSetting; label: string }[] = [
   { value: "auto", label: "Auto" },
@@ -45,6 +48,14 @@ function ThemePicker() {
 }
 
 export default function AccountPage() {
+  const cavos = useCavosState().status === "ready";
+  const router = useRouter();
+  const signOut = () => {
+    // Leaves both, so the first screen always offers every way to sign in.
+    setFreighterSignedOut(true);
+    if (cavos) signOutCavos();
+    router.push("/app");
+  };
   return (
     <WalletGate>
       {(address) => (
@@ -52,7 +63,7 @@ export default function AccountPage() {
           <BackBar href="/app" title="Account" />
           <section className="pb-6">
             <p className="mb-1 text-[19px] font-semibold">Wallet</p>
-            <p className="mb-3 text-[16px] text-white/75">Freighter on Stellar testnet</p>
+            <p className="mb-3 text-[16px] text-white/75">{cavos ? "Cavos" : "Freighter"} on Stellar testnet</p>
             <CopyAddress address={address} kind="outline" />
           </section>
           <Link href="/app/limits" className="flex items-center justify-between border-t border-line py-5 text-[19px] font-semibold">
@@ -68,9 +79,16 @@ export default function AccountPage() {
             Take money out <span aria-hidden="true">›</span>
           </Link>
           <ThemePicker />
-          <p className="border-t border-line pt-5 text-[16px] text-white/75">
-            To switch or disconnect the wallet, use Freighter. Tilscan follows the account it shows.
-          </p>
+          <div className="border-t border-line pt-5">
+            <p className="mb-3 text-[16px] text-white/75">
+              {cavos
+                ? "Your wallet is kept in this browser. Sign in here again to come back to it."
+                : "To switch accounts, use Freighter. Tilscan follows the account it shows."}
+            </p>
+            <Button kind="outline" onClick={signOut}>
+              Sign out
+            </Button>
+          </div>
         </Screen>
       )}
     </WalletGate>
