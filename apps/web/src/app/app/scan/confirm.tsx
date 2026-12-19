@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatLocal, formatStroopsDown, formatUsd, formatUsdUp } from "@/lib/money";
 import type { Quote } from "@/lib/quote";
-import { compareRates, getMarketRate } from "@/lib/reflector";
+import { getMarketRate } from "@/lib/reflector";
 import { fromStroops, toStroops } from "@/lib/usdc";
 import type { AccountData } from "../use-account";
 import { BackBar, Button, ButtonLink, Row, Screen, Spacer } from "../ui";
@@ -25,6 +25,7 @@ type Props = {
 const secondsLeft = (deadline: number) => Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 const usd = (v: bigint) => formatUsd(Number(fromStroops(v)));
 const usdDown = (v: bigint) => formatStroopsDown(v);
+const perDollar = (rate: number, currency: string) => `$1 = ${formatLocal(Math.round(rate * 100) / 100, currency)}`;
 
 /** Why this payment cannot go through, per the on-chain rules. Null when it can. */
 export function blockReason(total: bigint, account: AccountData | null): { text: string; fix: "limits" | "add" } | null {
@@ -95,15 +96,18 @@ export default function Confirm({ user, quote, deadline, account, accountError, 
 
       <div className="mt-5 border-t-2 border-pine">
         {quote.rate !== undefined && (
-          <Row dark label="Rate" value={`$1 = ${formatLocal(Math.round(quote.rate * 100) / 100, quote.localCurrency)}`} />
+          <Row dark label={marketRate === null ? "Rate" : "Your rate"} value={perDollar(quote.rate, quote.localCurrency)} />
         )}
         {quote.rate !== undefined && marketRate !== null && (
-          <Row dark label="Against market (Reflector)" value={compareRates(quote.rate, marketRate)} />
+          <Row dark label="Market rate" value={perDollar(marketRate, quote.localCurrency)} />
         )}
         <Row dark label="Price held for" value={expired ? "Expired" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`} />
         <Row dark label="Exact amount" value={`${quote.usdcTotalExact} USDC`} />
         {account && account.savings >= total && <Row dark label="Keeps earning" value={usdDown(account.savings - total)} />}
       </div>
+      {quote.rate !== undefined && marketRate !== null && (
+        <p className="mt-2 text-[16px]">Market rate from Reflector, a price service on Stellar.</p>
+      )}
 
       {block && !expired && <p className="mt-5 rounded-[14px] bg-pine p-4 text-[17px] text-white">{block.text}</p>}
       {!account && accountError && (

@@ -32,11 +32,3 @@ export async function getMarketRate(currency: string, user: string): Promise<num
   if (rpc.Api.isSimulationError(sim) || !sim.result) return null;
   return toMarketRate(scValToNative(sim.result.retval) as PriceData | null, Date.now() / 1000);
 }
-
-/** How a quoted rate compares with the market, e.g. "5.7% lower". Lower means less local money per dollar. */
-export function compareRates(quoted: number, market: number): string {
-  const percent = ((quoted - market) / market) * 100;
-  const size = Math.abs(percent).toFixed(1);
-  if (size === "0.0") return "The same";
-  return `${size}% ${percent < 0 ? "lower" : "higher"}`;
-}
