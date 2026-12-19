@@ -7,8 +7,8 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 
 ## Kayıt ve organizasyon
 
-- [ ] Stellar Passport builder profili aç, GitHub'ı bağla (yoksa diskalifiye) — **Nazan** · 17 Ara
-- [ ] Stellar Passport builder profili aç, GitHub'ı bağla (yoksa diskalifiye) — **Büşra** · 17 Ara
+- [x] Stellar Passport builder profili aç, GitHub'ı bağla (yoksa diskalifiye) — **Nazan** · 17 Ara
+- [x] Stellar Passport builder profili aç, GitHub'ı bağla (yoksa diskalifiye) — **Büşra** · 17 Ara
 - [ ] Takımı hackathon'a Passport üzerinden kaydet, repoyu Passport'a bağla (takım kaptanı) — **Büşra** · 17 Ara
 - [ ] Mentorlara sor: bir proje hem sponsor track'e hem ana track'e girebilir mi? — **Büşra** · 17 Ara
 - [x] Gün sonu karar: Gaian testnet'te mi, mainnet'te mi, yoksa B planı mı (Fystack / Abroad)? — **Nazan + Büşra** · 17 Ara (testnet)
@@ -56,7 +56,7 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 - [x] Uçtan uca test: QR → teklif → `spend` → Gaian ödemesi → dekont — **Nazan** · 19 Ara (canlı sitede, Gaian sandbox ile elle ve hızlı ödeme)
 - [x] Hata durumları: teklif süresi doldu, limit aşıldı, trustline yok, XLM yetersiz — **Nazan** · 19 Ara
 - [x] Uygulamayı Vercel'e deploy et, ortam değişkenleri — **Nazan** · 19 Ara (https://tilscan.vercel.app)
-- [ ] Canlı sitede gerçek Freighter ile dene, telefonda sayfalara bak — **Nazan** · 19 Ara
+- [x] Canlı sitede gerçek Freighter ile dene, telefonda sayfalara bak — **Nazan** · 19 Ara
 - [ ] Hata düzeltme — **Nazan + Büşra** · 20 Ara
 
 ## Dokümantasyon ve teslim
