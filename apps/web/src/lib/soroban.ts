@@ -35,6 +35,8 @@ export const SAVINGS_ASSET = parseAsset(
   process.env.NEXT_PUBLIC_USDC_ASSET || "USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",
 );
 
+export const HORIZON_URL = "https://horizon-testnet.stellar.org";
+
 const ZERO = BigInt(0);
 
 // ~5 s per ledger.
@@ -307,8 +309,6 @@ export async function getWalletUsdc(user: string): Promise<bigint> {
     return ZERO;
   }
 }
-
-const HORIZON_URL = "https://horizon-testnet.stellar.org";
 
 /** Testnet only: buys `usdc` of the vault's test USDC with the wallet's free test XLM. */
 export async function buyTestUsdc(user: string, usdc: bigint, sign: Signer): Promise<void> {
