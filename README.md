@@ -86,7 +86,7 @@ You need a desktop browser with the [Freighter](https://www.freighter.app/) exte
 4. Open **Account**, then **Limits**, and save your limits. You can turn on fast pay there too.
 5. Choose **Scan to pay**, then **Use this sample code**, and pay.
 
-Freighter is now called Varial in some versions. On testnet, version 5.54.0 may show a $0 balance and warn "Insufficient funds for fee" even when the account has XLM. Press **Got it** and confirm as usual.
+Freighter is now called Varial in some versions. On testnet it may show a $0 balance and warn "Insufficient funds for fee" even when the account has XLM. Not everyone sees this: for some users the wallet reads balances from a newer service that reports funded testnet accounts as empty. Press **Got it** and confirm as usual.
 
 ## Run it locally
 
