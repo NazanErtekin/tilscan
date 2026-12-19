@@ -161,7 +161,7 @@ stellar contract build
 - **Two kinds of test USDC.** Blend lends its own test USDC, while Gaian takes Circle's. The payment converts between them in a testnet pool whose rate is unrealistic, so most of the withdrawn USDC stays in your wallet after paying. With one USDC, as on mainnet, this conversion isn't needed.
 - **One identity.** Gaian requires an identity check. The demo uses one approved sandbox user for everyone. Signing in with Google or email opens a wallet; it is not an identity check.
 - **One vault manager.** A single key manages our vault, which is fine for a demo but not for real money.
-- **A test rate.** Gaian's sandbox sets its own rate, so it can differ from the market rate shown next to it.
+- **A test rate.** The rate you pay comes from Gaian's sandbox, not from a live market. In the screenshot above it is R$ 5.35 per dollar, while the market rate is R$ 5.67. The total also includes the fees in Gaian's quote, about $0.10 of the $1.98. The app charges exactly what Gaian quotes and adds nothing on top. We show the market rate so you can see the difference.
 - **One browser per wallet.** A wallet opened with Google or email works only in the browser where it was created. Opening it on a second device needs a recovery step, such as a passkey, which we haven't added yet.
 - **Best on a computer for now.** The screens are sized for a phone, but we tested payments on a computer. Freighter's extension doesn't run in phone browsers.
 - **Closing the page** in the middle of a payment can leave the money in your wallet. It is safe, and **Add money** puts it back in savings.
