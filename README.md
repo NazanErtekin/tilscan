@@ -21,11 +21,11 @@ Built for the Stellar **Build Your Bridge** hackathon, track *Stellar Payments w
 
 ![The Tilscan landing page: "Still earning on Christmas morning", a live savings balance and a lit Christmas tree](docs/images/landing.png)
 
-| Savings keep earning | Price held for 2 minutes | The shop is paid | Read from Stellar |
-|---|---|---|---|
-| ![Home screen with the savings balance and the interest rate](docs/images/home.png) | ![Confirm screen: 2.72 dollars, the shop gets 65,000 dong](docs/images/confirm.png) | ![Receipt: Paid. Merry Christmas!](docs/images/receipt.png) | ![Activity: payments to shops in Brazil and Vietnam](docs/images/activity.png) |
+| Sign in with Google or email | Savings keep earning | Next to the market rate | The shop is paid | Read from Stellar |
+|---|---|---|---|---|
+| ![Welcome screen with the button "Continue with Google or email"](docs/images/signin.png) | ![Home screen with the savings balance and the interest rate](docs/images/home.png) | ![Confirm screen: PADARIA SOL gets 10 reais, with Gaian's rate and the market rate from Reflector](docs/images/confirm.png) | ![Receipt: Paid. Merry Christmas!](docs/images/receipt.png) | ![Activity: payments to shops in Brazil and Vietnam](docs/images/activity.png) |
 
-These screens show two payments from savings that Gaian's sandbox completed. The payments on Stellar testnet: [65,000 ₫ to a shop in Vietnam](https://stellar.expert/explorer/testnet/tx/814c42d26d9360a0f3ec2adb332b1047a823b971fabf5f97fa89e642d218780c) and [R$ 27 to a shop in Brazil](https://stellar.expert/explorer/testnet/tx/8a54d609a09a324077ac1a9a8b5ea23172a2ca0a025a5785b54f7d073be529a2). The shops are made up. Fast pay works with the sandbox too: [this R$ 27 payment](https://stellar.expert/explorer/testnet/tx/585a0f8a4ae276c737c671c4eebe7e4b3348af4d011925bb4ff9cbf7c28e8e4f) needed one approval.
+The receipt and the activity list show two payments from savings that Gaian's sandbox completed. On Stellar testnet: [65,000 ₫ to a shop in Vietnam](https://stellar.expert/explorer/testnet/tx/814c42d26d9360a0f3ec2adb332b1047a823b971fabf5f97fa89e642d218780c) and [R$ 27 to a shop in Brazil](https://stellar.expert/explorer/testnet/tx/8a54d609a09a324077ac1a9a8b5ea23172a2ca0a025a5785b54f7d073be529a2). The shops are made up. Fast pay works with the sandbox too: [this R$ 27 payment](https://stellar.expert/explorer/testnet/tx/585a0f8a4ae276c737c671c4eebe7e4b3348af4d011925bb4ff9cbf7c28e8e4f) needed one approval.
 
 ## The problem
 
@@ -43,6 +43,7 @@ Some wallets pay interest. Others can pay a local QR code. Tilscan does both fro
 - **No cashing out first.** You don't have to sell USDC on an exchange, move money to a bank or carry a card. The USDC goes from savings through your own wallet to Gaian, which pays the shop.
 - **Nothing changes for the shop.** It keeps the QR code it already has and receives local money. It needs no app, no wallet and no crypto.
 - **Your limits are on chain.** A Soroban contract checks your daily limit and the amount that always stays in savings. Our server can't get around them.
+- **No wallet to install.** Sign in with Google or an email address and you have a Stellar wallet. If you already use Freighter, connect that instead.
 - **You stay in control.** The vault shares are in your wallet, and money the contract takes out of savings can only go to you.
 
 ## How a payment works
@@ -68,7 +69,7 @@ sequenceDiagram
     T-->>U: Receipt
 ```
 
-1. **Scan.** Gaian reads the code and returns a price, which the app holds for 2 minutes.
+1. **Scan.** Gaian reads the code and returns a price, which the app holds for 2 minutes. Next to it you see the market rate from Reflector, when it lists the currency.
 2. **Take from savings.** Our contract redeems the vault shares, checks your limits and sends the USDC to your own wallet. If a limit is broken, the whole transaction is undone.
 3. **Pay.** One path payment changes the vault's USDC into Circle USDC and delivers the exact amount to Gaian.
 4. **Done.** Gaian pays the shop. The rest of your savings never stopped earning.
@@ -97,19 +98,27 @@ Even a stolen relayer key could only move up to your daily limit, and only into 
 - **Path payments.** One classic operation converts the USDC and pays Gaian, so you sign once for both.
 - **Vault shares as a token.** Fast pay is a token allowance on the shares, with an expiry date. You can switch it off at any time.
 - **Horizon and Soroban RPC.** Balances, limits and the activity list come straight from the network. There is no database.
-- **Freighter** signs every transaction you approve.
+- **Cavos.** Signing in with Google or email gives you a normal Stellar account, with no extension and no seed phrase. It approves the same transactions as Freighter, including fast pay. The app opens the account on testnet and fills it with free test XLM.
+- **Reflector.** Before you pay, the app reads the market rate from Reflector's price oracle and shows it next to Gaian's rate, so you can compare them. This is the one thing read from mainnet, because the testnet oracle lists fewer currencies. It is only information: if Reflector has no fresh price, or doesn't list the currency (such as the Vietnamese dong), the row is left out and you can still pay.
+- **Freighter** is the other way to connect, for people who already have a Stellar wallet.
 
 **Gaian** reads the QR codes, sets the price and pays the shop. Fystack is not used yet.
 
 ## Try it
 
-You need a desktop browser with the [Freighter](https://www.freighter.app/) extension.
+You need a browser and a Google account or an email address. There is nothing to install.
 
-1. Switch Freighter to **Test Net** and get free test XLM from [Stellar Lab](https://lab.stellar.org/account/fund).
-2. Open [tilscan.vercel.app/app](https://tilscan.vercel.app/app) and connect Freighter.
-3. Choose **Add money**, then **Add $10 of test USDC**. It buys test USDC with your test XLM and puts it in savings.
+1. Open [tilscan.vercel.app/app](https://tilscan.vercel.app/app).
+2. Choose **Continue with Google or email** and sign in. Your testnet account opens with free test XLM.
+3. Choose **Add money**, then **Add $10 of test USDC**. It buys test USDC with your test XLM and puts it in savings, so it asks for two approvals.
 4. Open **Account**, then **Limits**, and save your limits. You can turn on fast pay there too.
-5. Choose **Scan to pay**, then **Use this sample code**, and pay.
+5. Choose **Scan to pay**, then **Use this sample code**, and pay. The confirm screen shows Gaian's test rate and the live market rate.
+
+Use the same browser when you come back. The wallet key stays in the browser you signed in with, so an email you used on your computer won't open that wallet on your phone. To try a second device, sign in there with another email; it gets its own wallet.
+
+### With Freighter
+
+Use a desktop browser with the [Freighter](https://www.freighter.app/) extension. Switch it to **Test Net**, get free test XLM from [Stellar Lab](https://lab.stellar.org/account/fund), choose **Connect Freighter** and continue from step 3.
 
 Freighter is now called Varial in some versions. On testnet it may show a $0 balance and warn "Insufficient funds for fee" even when the account has XLM. Not everyone sees this: for some users the wallet reads balances from a newer service that reports funded testnet accounts as empty. Press **Got it** and confirm as usual.
 
@@ -125,7 +134,7 @@ cp apps/web/.env.example apps/web/.env.local
 pnpm dev
 ```
 
-The example file already has the testnet addresses. To make payments, add your Gaian sandbox values: `GAIAN_API_KEY`, `GAIAN_API_SECRET`, `GAIAN_BASE_URL` and `GAIAN_TEST_USER_ID`. Without them the app shows test prices and can't pay. Fast pay also needs `RELAYER_SECRET_KEY`, the key of the relayer set in the contract; without it the app asks for two approvals.
+The example file already has the testnet addresses. To make payments, add your Gaian sandbox values: `GAIAN_API_KEY`, `GAIAN_API_SECRET`, `GAIAN_BASE_URL` and `GAIAN_TEST_USER_ID`. Without them the app shows test prices and can't pay. Fast pay also needs `RELAYER_SECRET_KEY`, the key of the relayer set in the contract; without it the app asks for two approvals. Signing in with Google or email needs `NEXT_PUBLIC_CAVOS_APP_ID`, an App ID from [Cavos](https://cavos.xyz) that allows `http://localhost:3000/app`; without it the app offers Freighter only.
 
 ### Contract
 
@@ -139,15 +148,17 @@ stellar contract build
 ## What is simplified on testnet
 
 - **Two kinds of test USDC.** Blend lends its own test USDC, while Gaian takes Circle's. The payment converts between them in a testnet pool whose rate is unrealistic, so most of the withdrawn USDC stays in your wallet after paying. With one USDC, as on mainnet, this conversion isn't needed.
-- **One identity.** Gaian requires an identity check. The demo uses one approved sandbox user for everyone, and the app has no sign-up yet.
+- **One identity.** Gaian requires an identity check. The demo uses one approved sandbox user for everyone. Signing in with Google or email opens a wallet; it is not an identity check.
 - **One vault manager.** A single key manages our vault, which is fine for a demo but not for real money.
-- **Computer only for now.** The screens are sized for a phone, but the app signs through the Freighter browser extension, which phone browsers can't run.
+- **A test rate.** Gaian's sandbox sets its own rate, so it can differ from the market rate shown next to it.
+- **One browser per wallet.** A wallet opened with Google or email works only in the browser where it was created. Opening it on a second device needs a recovery step, such as a passkey, which we haven't added yet.
+- **Best on a computer for now.** The screens are sized for a phone, but we tested payments on a computer. Freighter's extension doesn't run in phone browsers.
 - **Closing the page** in the middle of a payment can leave the money in your wallet. It is safe, and **Add money** puts it back in savings.
 
 ## What's next
 
-1. **Pay from a phone.** Connect mobile wallets, for example with WalletConnect, so you can scan and pay at the counter.
-2. **An identity check for each user.** Add a sign-up, so everyone pays under their own name instead of the shared sandbox user.
+1. **Pay from a phone.** Test signing in and paying on phones, let people open their wallet on a second device, and connect mobile wallets, for example with WalletConnect.
+2. **An identity check for each user.** Add the check after sign-in, so everyone pays under their own name instead of the shared sandbox user.
 3. **Mainnet.** Use one USDC for savings and payments, put the vault behind more than one key, and have the contract audited before real money moves.
 
 ## Deployed contracts (testnet)
