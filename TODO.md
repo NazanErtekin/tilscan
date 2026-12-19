@@ -53,17 +53,17 @@ Her maddede: kim yapacak · hangi gün. `⇄` birbirine bağlı işler.
 
 ## Test ve deploy
 
-- [ ] Uçtan uca test: QR → teklif → `spend` → Gaian ödemesi → dekont — **Nazan** · 19 Ara (gerçek Gaian ile elle ödeme tamam; hızlı ödeme kaldı)
-- [ ] Hata durumları: teklif süresi doldu, limit aşıldı, trustline yok, XLM yetersiz — **Nazan** · 19 Ara (limit aşımı ekranı kaldı)
-- [ ] Uygulamayı Vercel'e deploy et, ortam değişkenleri — **Nazan** · 19 Ara
-- [ ] Canlı sitede gerçek Freighter ve telefon kamerası ile dene — **Nazan** · 19 Ara
+- [x] Uçtan uca test: QR → teklif → `spend` → Gaian ödemesi → dekont — **Nazan** · 19 Ara (canlı sitede, Gaian sandbox ile elle ve hızlı ödeme)
+- [x] Hata durumları: teklif süresi doldu, limit aşıldı, trustline yok, XLM yetersiz — **Nazan** · 19 Ara
+- [x] Uygulamayı Vercel'e deploy et, ortam değişkenleri — **Nazan** · 19 Ara (https://tilscan.vercel.app)
+- [ ] Canlı sitede gerçek Freighter ile dene, telefonda sayfalara bak — **Nazan** · 19 Ara
 - [ ] Hata düzeltme — **Nazan + Büşra** · 20 Ara
 
 ## Dokümantasyon ve teslim
 
-- [ ] README: ekran görüntüleri, mimari diyagram, nasıl çalıştırılır — **Büşra** · 19 Ara
-- [ ] README: kontrat adresleri ve kullanılan Stellar araçları güncel mi? — **Nazan** · 20 Ara
-- [ ] 3 dakikalık demo videosu — **Büşra** · 20 Ara
+- [x] README: ekran görüntüleri, mimari diyagram, nasıl çalıştırılır — **Büşra** · 19 Ara
+- [x] README: kontrat adresleri ve kullanılan Stellar araçları güncel mi? — **Nazan** · 20 Ara
+- [ ] 3 dakikalık demo videosu, linki README'nin başına ekle — **Büşra** · 20 Ara
 - [ ] Teslim formu: repo linki, video linki — **Büşra** · 20 Ara
 - [ ] Son kontrol: repo public ve Passport'a bağlı mı — **Nazan + Büşra** · 20 Ara
 - [ ] Türkiye saatiyle 21:00'de teslim — **Nazan + Büşra** · 20 Ara
